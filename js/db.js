@@ -108,6 +108,67 @@
                    '';
         };
 
+        // 跨裝置掃描偵測：本機裝置識別碼、裝置名稱與最後同步時間紀錄
+        window.getDeviceId = function() {
+            let id = localStorage.getItem('hw_device_id');
+            if (!id) {
+                id = 'dev_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 8);
+                try { localStorage.setItem('hw_device_id', id); } catch (e) {}
+            }
+            return id;
+        };
+
+        window.getDeviceLabel = function() {
+            const ua = navigator.userAgent || '';
+            let os = '未知裝置';
+            if (/iPad/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) os = 'iPad';
+            else if (/iPhone/i.test(ua)) os = 'iPhone';
+            else if (/Android/i.test(ua)) os = /Mobile/i.test(ua) ? 'Android 手機' : 'Android 平板';
+            else if (/CrOS/i.test(ua)) os = 'Chromebook';
+            else if (/Macintosh|Mac OS X/i.test(ua)) os = 'Mac';
+            else if (/Windows/i.test(ua)) os = 'Windows';
+
+            let browser = '';
+            if (/Edg\//i.test(ua)) browser = 'Edge';
+            else if (/Chrome|CriOS/i.test(ua)) browser = 'Chrome';
+            else if (/Safari/i.test(ua)) browser = 'Safari';
+            else if (/Firefox|FxiOS/i.test(ua)) browser = 'Firefox';
+
+            const isStudentMode = !!(document.getElementById('student-gas-config-card') || window.IS_STUDENT_HELPER_MODE);
+            const roleTag = isStudentMode ? '學生小幫手版' : '教師版';
+            return `${os}${browser ? ' ' + browser : ''} (${roleTag})`;
+        };
+
+        window.getDeviceSyncMetaKey = function() {
+            const prefix = (typeof getActiveClassPrefix === 'function' ? getActiveClassPrefix() : '') || 'default';
+            return 'hw_cloud_sync_meta_' + prefix;
+        };
+
+        window.getLocalCloudSyncMeta = function() {
+            try {
+                const raw = localStorage.getItem(window.getDeviceSyncMetaKey());
+                if (raw) return JSON.parse(raw) || { localSyncedAt: 0, cloudTimestamp: 0, lastDeviceId: '' };
+            } catch (e) {}
+            return { localSyncedAt: 0, cloudTimestamp: 0, lastDeviceId: '' };
+        };
+
+        window.markCloudSynced = function(lastDeviceInfo, serverTime) {
+            try {
+                const prev = window.getLocalCloudSyncMeta();
+                const cloudTs = Math.max(
+                    (lastDeviceInfo && Number(lastDeviceInfo.timestamp)) || 0,
+                    Number(serverTime) || 0,
+                    prev.cloudTimestamp || 0
+                );
+                const meta = {
+                    localSyncedAt: Date.now(),
+                    cloudTimestamp: cloudTs,
+                    lastDeviceId: (lastDeviceInfo && lastDeviceInfo.deviceId) || prev.lastDeviceId || ''
+                };
+                localStorage.setItem(window.getDeviceSyncMetaKey(), JSON.stringify(meta));
+            } catch (e) {}
+        };
+
         try {
             Object.defineProperty(window, 'gasUrl', {
                 get: function() { return getGasUrl(); },
