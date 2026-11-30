@@ -726,9 +726,18 @@
                     </div>
                     <p class="text-sm text-gray-600 mb-3">請在此貼上您的 Google Apps Script 網址。這組網址將作為您的個人資料庫中樞，管理底下所有班級。</p>
                     <div class="flex-grow flex flex-col justify-center">
-                        <input type="text" id="global-gas-url" placeholder="https://script.google.com/macros/s/.../exec" class="border p-3 w-full rounded focus:ring-2 focus:ring-blue-300 outline-none mb-3 font-mono text-sm shadow-inner" onchange="saveGlobalGasUrl()">
+                        <input type="text" id="global-gas-url" placeholder="https://script.google.com/macros/s/.../exec" class="border p-3 w-full rounded focus:ring-2 focus:ring-blue-300 outline-none mb-2.5 font-mono text-sm shadow-inner" onchange="saveGlobalGasUrl()">
+                        <div class="relative flex items-center mb-1.5">
+                            <span class="absolute left-2.5 text-xs font-bold text-gray-600 select-none pointer-events-none">🔐 API 通行暗碼</span>
+                            <input type="password" id="global-gas-secret" placeholder="自訂或填入與雲端一致的暗碼（選填）" autocomplete="off" spellcheck="false" class="border p-2.5 pl-32 pr-20 w-full rounded focus:ring-2 focus:ring-indigo-300 outline-none font-mono text-sm shadow-inner bg-white" oninput="if(typeof saveGlobalGasSecret==='function') saveGlobalGasSecret(true)">
+                            <button type="button" id="btn-toggle-gas-secret" onclick="if(typeof toggleGasSecretVisibility==='function') toggleGasSecretVisibility()" class="absolute right-2 px-2 py-1 text-xs text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded font-bold transition flex items-center gap-1 cursor-pointer">
+                                <span id="gas-secret-eye-icon">👁️</span>
+                                <span id="gas-secret-eye-text">顯示</span>
+                            </button>
+                        </div>
+                        <div id="gas-secret-status-hint" class="text-xs text-gray-500 mb-3 px-1"></div>
                         <div class="flex gap-2">
-                            <button onclick="saveGlobalGasUrl(true)" class="bg-green-600 hover:bg-green-700 text-white font-bold px-4 py-2 rounded flex-grow shadow transition-colors active:scale-95 active:opacity-80">儲存網址並測試連線</button>
+                            <button onclick="saveGlobalGasUrl(true)" class="bg-green-600 hover:bg-green-700 text-white font-bold px-4 py-2 rounded flex-grow shadow transition-colors active:scale-95 active:opacity-80">儲存網址與暗碼並測試連線</button>
                         </div>
                     </div>
                 </div>
