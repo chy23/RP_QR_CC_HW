@@ -25,27 +25,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout main branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: main
           path: main-site
 
       - name: Checkout beta branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: beta
           path: beta-site
         continue-on-error: true
 
       - name: Checkout pure-check branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: 純清點作業版
           path: check-only-site
         continue-on-error: true
 
       - name: Checkout student branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: student
           path: student-site
@@ -87,13 +87,13 @@ jobs:
           rm -rf public/student/.git || true
 
       - name: Setup Pages
-        uses: actions/configure-pages@v4
+        uses: actions/configure-pages@v6
 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: './public'
 
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
