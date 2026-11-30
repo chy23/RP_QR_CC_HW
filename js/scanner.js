@@ -928,49 +928,143 @@
         }
         window.refreshBeforeScan = refreshBeforeScan;
 
-        function restorePreScanRefreshState() {
+        async function restorePreScanRefreshState() {
             try {
                 const raw = sessionStorage.getItem('rp_pre_scan_state');
                 if (!raw) return;
                 sessionStorage.removeItem('rp_pre_scan_state');
                 const state = JSON.parse(raw);
                 window._lastPreScanRefreshAt = state.refreshedAt || Date.now();
-                const dateInput = document.getElementById('scan-session-date');
                 const todayStr = getTodayDateStr();
+                const dateInput = document.getElementById('scan-session-date');
                 if (dateInput) {
                     dateInput.value = todayStr;
                 }
                 if (state.tab === 1 && typeof switchTab === 'function') {
                     switchTab(1);
                 }
-                if (Array.isArray(state.tasks)) {
-                    state.tasks.forEach(item => {
-                        const cb = document.querySelector(`.scan-task-checkbox[value="${item.id}"]`);
-                        const input = document.getElementById(`range-input-${item.id}`);
-                        const taskDef = db.tasks.find(t => t.id === item.id);
-                        if (cb) {
-                            cb.checked = true;
-                            if (input) {
-                                input.style.display = 'block';
-                                input.value = (taskDef && taskDef.name === '聯絡簿' && taskDef.type === 'fixed')
-                                    ? todayStr.replace(/-/g, '/')
-                                    : (item.range || '');
+
+                const restoreSelectedTasks = () => {
+                    if (Array.isArray(state.tasks)) {
+                        state.tasks.forEach(item => {
+                            const cb = document.querySelector(`.scan-task-checkbox[value="${item.id}"]`);
+                            const input = document.getElementById(`range-input-${item.id}`);
+                            const taskDef = (db.tasks || []).find(t => t.id === item.id);
+                            if (cb) {
+                                cb.checked = true;
+                                if (input) {
+                                    input.style.display = 'block';
+                                    input.value = (taskDef && taskDef.name === '聯絡簿' && taskDef.type === 'fixed')
+                                        ? todayStr.replace(/-/g, '/')
+                                        : (item.range || '');
+                                }
                             }
+                        });
+                        updateContactBookRange();
+                        updateSelectedTasksPreviewUI();
+                    }
+                };
+
+                const currentGasUrl = (typeof getGasUrl === 'function') ? getGasUrl() : (window.gasUrl || '');
+                if (currentGasUrl) {
+                    let syncOk = false;
+                    let authErrorMsg = '';
+                    try {
+                        if (typeof showLoading === 'function') showLoading();
+                        const loadingTextEl = document.getElementById('loading-text');
+                        if (loadingTextEl) {
+                            loadingTextEl.innerText = '正在同步雲端最新名單、作業與跨裝置紀錄...';
                         }
-                    });
-                    updateContactBookRange();
-                    updateSelectedTasksPreviewUI();
-                }
-                if (gasUrl && typeof syncFromGoogleSheets === 'function') {
-                    syncFromGoogleSheets(true);
-                }
-                if (typeof showToast === 'function') {
-                    setTimeout(() => {
-                        showToast(`✅ 已重整更新！掃描日期已同步為今日 (${todayStr}) 並拉取最新雲端資料`, 'success');
-                    }, 300);
+
+                        const authSec = (typeof getGasAuthSecret === 'function') ? getGasAuthSecret() : '';
+                        const prefixVal = (typeof getActiveClassPrefix === 'function') ? getActiveClassPrefix() : '';
+
+                        // 1. 同步雲端最新學生名單與作業項目 (get_students)
+                        let ctrl = null;
+                        let tId = null;
+                        try {
+                            if (typeof AbortController !== 'undefined') {
+                                ctrl = new AbortController();
+                                tId = setTimeout(() => ctrl.abort(), 10000);
+                            }
+                            const stuResp = await fetch(currentGasUrl, {
+                                method: 'POST',
+                                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                                signal: ctrl ? ctrl.signal : undefined,
+                                body: JSON.stringify({
+                                    action: 'get_students',
+                                    classPrefix: prefixVal,
+                                    authSecret: authSec
+                                })
+                            });
+                            if (tId) clearTimeout(tId);
+                            const stuData = await stuResp.json();
+                            if (stuData && stuData.code === 'UNAUTHORIZED') {
+                                authErrorMsg = stuData.message || 'API 通行暗碼驗證失敗！';
+                            } else if (stuData && stuData.status === 'success') {
+                                if (stuData.students && stuData.students.length > 0) {
+                                    db.students = stuData.students;
+                                }
+                                if (stuData.config && stuData.config.tasks) {
+                                    db.tasks = stuData.config.tasks;
+                                }
+                                if (stuData.config && stuData.config.classes && typeof appConfig !== 'undefined') {
+                                    appConfig.classes = stuData.config.classes;
+                                    if (!appConfig.activeClassId || !appConfig.classes.some(c => c.id === appConfig.activeClassId)) {
+                                        appConfig.activeClassId = stuData.config.activeClassId || (appConfig.classes[0] ? appConfig.classes[0].id : null);
+                                    }
+                                    if (typeof saveAppConfig === 'function') saveAppConfig();
+                                }
+                                if (typeof saveData === 'function') saveData();
+                                if (typeof initAllSelects === 'function') initAllSelects();
+                                if (typeof renderClassManager === 'function') renderClassManager();
+                                const noStuBanner = document.getElementById('no-students-banner');
+                                if (noStuBanner && db.students && db.students.length > 0) {
+                                    noStuBanner.classList.add('hidden');
+                                }
+                            }
+                        } catch (stuErr) {
+                            if (tId) clearTimeout(tId);
+                            console.warn('Pre-scan get_students sync warning:', stuErr);
+                        }
+
+                        // 2. 拉取雲端最新掃描與請假紀錄 (pull_sync)，並更新跨裝置同步時間戳
+                        if (!authErrorMsg && typeof syncFromGoogleSheets === 'function') {
+                            const pullResult = await Promise.race([
+                                syncFromGoogleSheets(true),
+                                new Promise((resolve) => setTimeout(() => resolve(false), 12000))
+                            ]);
+                            syncOk = !!pullResult;
+                        }
+                    } finally {
+                        if (typeof hideLoading === 'function') hideLoading();
+                    }
+
+                    // 還原日期與勾選作業（在同步完最新作業清單後還原，避免被覆蓋）
+                    if (dateInput) dateInput.value = todayStr;
+                    restoreSelectedTasks();
+                    if (typeof updateHeaderClassInfo === 'function') updateHeaderClassInfo();
+
+                    if (authErrorMsg) {
+                        if (typeof showAlert === 'function') showAlert('雲端同步失敗', authErrorMsg);
+                    } else if (typeof showToast === 'function') {
+                        if (syncOk) {
+                            showToast(`✅ 已重整並完成雲端同步！日期已更新為今日 (${todayStr})，名單與紀錄皆為最新`, 'success');
+                        } else {
+                            showToast(`⚠️ 已更新為今日 (${todayStr})，但雲端同步逾時或失敗，請檢查網路狀態`, 'warning');
+                        }
+                    }
+                } else {
+                    restoreSelectedTasks();
+                    if (typeof showToast === 'function') {
+                        setTimeout(() => {
+                            showToast(`✅ 已重整更新！掃描日期已同步為今日 (${todayStr})`, 'success');
+                        }, 300);
+                    }
                 }
             } catch (e) {
                 console.warn('restorePreScanRefreshState error:', e);
+                if (typeof hideLoading === 'function') hideLoading();
             }
         }
         window.restorePreScanRefreshState = restorePreScanRefreshState;
