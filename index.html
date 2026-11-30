@@ -503,52 +503,14 @@
             </button>
         </div>
 
-        <!-- 雲端連線與 GAS 網址設定列 (學生版直接輸入與同步區) -->
-        <div id="student-gas-config-card" class="mb-6 bg-white/95 backdrop-blur-sm p-4 rounded-2xl shadow-sm border border-blue-200/90">
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-2">
-                <div class="flex items-center gap-2 flex-wrap">
-                    <span class="text-base font-bold text-slate-800 flex items-center gap-1.5">
-                        <span>🔗</span>
-                        <span>雲端試算表連線 (GAS 網址設定)</span>
-                    </span>
-                    <span id="student-gas-status-badge" class="text-xs px-2.5 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800 border border-amber-300">尚未設定網址</span>
-                </div>
-                <div id="student-class-selector-wrap" class="hidden items-center gap-1.5 text-xs font-bold text-blue-800 bg-blue-50 border border-blue-200 px-3 py-1 rounded-xl">
-                    <span>🏫 當前班級：</span>
-                    <select id="student-class-select" class="bg-transparent font-bold text-blue-900 outline-none cursor-pointer" onchange="switchGlobalClass(this.value)"></select>
-                </div>
-            </div>
-            <div class="flex flex-col gap-2">
-                <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
-                    <div class="relative flex-grow flex items-center">
-                        <span class="absolute left-2.5 text-xs font-bold text-slate-600 select-none pointer-events-none">🔗 GAS 網址</span>
-                        <input type="password" id="global-gas-url" placeholder="請貼上老師提供的 Google Apps Script 網址" autocomplete="off" spellcheck="false" oncopy="return false;" oncut="return false;" oncontextmenu="return false;" ondragstart="return false;" class="border border-slate-300 p-2.5 pl-24 pr-3 w-full rounded-xl focus:ring-2 focus:ring-blue-400 focus:border-blue-500 outline-none font-mono text-xs md:text-sm bg-slate-50 focus:bg-white transition-all select-none">
-                    </div>
-                    <button type="button" onclick="syncStudentWithGasInput()" class="min-h-[42px] bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2.5 rounded-xl shadow-xs transition-all active:scale-95 flex items-center justify-center gap-1.5 whitespace-nowrap text-xs md:text-sm cursor-pointer">
-                        <span>🔄 儲存設定並同步名單</span>
-                    </button>
-                </div>
-                <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
-                    <div class="relative flex-grow flex items-center">
-                        <span class="absolute left-2.5 text-xs font-bold text-slate-600 select-none pointer-events-none">🔐 API 通行暗碼</span>
-                        <input type="password" id="global-gas-secret" placeholder="請輸入老師設定的 API 通行暗碼（若未設定可留空）" autocomplete="off" spellcheck="false" oncopy="return false;" oncut="return false;" oncontextmenu="return false;" ondragstart="return false;" class="border border-slate-300 p-2 pl-32 pr-3 w-full rounded-xl focus:ring-2 focus:ring-indigo-400 focus:border-indigo-500 outline-none font-mono text-xs md:text-sm bg-slate-50 focus:bg-white transition-all select-none">
-                    </div>
-                </div>
-            </div>
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mt-1.5 px-1">
-                <div id="gas-url-masked-hint" class="text-xs flex items-center justify-between text-slate-500"></div>
-                <div id="gas-secret-status-hint" class="text-xs text-slate-500"></div>
-            </div>
-        </div>
-
         <!-- No Students Banner (若外接平板尚未同步名單時提示) -->
         <div id="no-students-banner" class="hidden mb-6 p-4 bg-amber-50 border-l-4 border-amber-400 rounded-r-2xl text-amber-900 text-sm shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
             <div>
                 <strong class="text-base flex items-center gap-1.5">📢 尚未載入班級學生名單！</strong>
-                <p class="text-xs text-amber-800 mt-0.5">請在上方「🔗 雲端試算表連線」輸入框貼上老師提供的 GAS 網址與 API 通行暗碼，並點擊「儲存設定並同步名單」，或點擊右側按鈕輸入。</p>
+                <p class="text-xs text-amber-800 mt-0.5">請點擊右上方「🔄 同步雲端名單」按鈕，輸入老師提供的 GAS 網址與 API 通行暗碼以載入名單。</p>
             </div>
             <button onclick="promptStudentSync()" class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow transition active:scale-95 flex items-center gap-1.5 whitespace-nowrap">
-                🔄 彈窗輸入連線設定
+                🔄 同步雲端名單
             </button>
         </div>
 
@@ -748,7 +710,7 @@
     <script src="js/audio.js?v=1792304000"></script>
     <script src="js/db.js?v=1796000000"></script>
     <script src="js/ui.js?v=1796000000"></script>
-    <script src="js/scanner.js?v=1796000000"></script>
+    <script src="js/scanner.js?v=1796005000"></script>
     <script src="js/LineHubClient.js?v=1793260000"></script>
     <script src="js/export.js?v=1796000000"></script>
     <script src="js/main.js?v=1792304000"></script>

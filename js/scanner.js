@@ -1135,12 +1135,12 @@
             if (currentGasUrl && typeof Swal !== 'undefined') {
                 const crossCheck = await checkCrossDeviceBeforeScan();
                 if (crossCheck.authFailed) {
-                    const isStudentMode = !!document.getElementById('student-gas-config-card');
+                    const isStudentMode = !!(window.IS_STUDENT_HELPER_MODE || document.getElementById('student-gas-config-card'));
                     await Swal.fire({
                         icon: 'error',
                         title: '🔒 API 通行暗碼驗證失敗',
                         text: isStudentMode
-                            ? '請先在上方「雲端試算表連線」輸入正確的 API 通行暗碼並同步名單，再開始掃描。'
+                            ? '請先點擊右上方「🔄 同步雲端名單」輸入正確的 API 通行暗碼，再開始掃描。'
                             : '請先至「0. 資料建置」確認 API 通行暗碼與雲端試算表一致，再開始掃描。',
                         confirmButtonText: '我知道了'
                     });
