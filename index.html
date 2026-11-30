@@ -545,11 +545,28 @@
                 <button onclick="closeChangelogModal()" class="text-white hover:bg-white/20 w-8 h-8 flex items-center justify-center rounded-full text-2xl transition-colors active:scale-95 active:opacity-80">&times;</button>
             </div>
             <div class="p-6 overflow-y-auto space-y-6 text-sm text-gray-700">
+                <!-- Ver 3.5.1 (跨裝置掃描自動偵測與學生版暗碼修復) -->
+                <div class="border-l-4 border-blue-600 pl-4 py-1 mb-4">
+                    <div class="flex items-center justify-between font-bold text-gray-900 text-base mb-1">
+                        <span class="text-blue-700">Ver. 3.5.1 (跨裝置掃描自動偵測警示與學生版暗碼支援)</span>
+                        <span class="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-mono">2026/11/30 (最新發布)</span>
+                    </div>
+                    <ul class="list-disc list-inside space-y-1 text-gray-600">
+                        <li><strong>📱 掃描前跨裝置自動偵測與雲端同步警示：</strong>
+                            <ul class="list-disc list-inside ml-4 mt-1 space-y-1 text-gray-500">
+                                <li><strong>跨裝置即時感知：</strong>系統自動記錄每台裝置之專屬識別碼與名稱（如 Mac / iPad / 教師版 / 學生小幫手版）。開始掃描前自動向雲端確認最後操作裝置，若偵測到其他裝置剛更新過資料或此裝置尚未同步，立即跳出醒目警示視窗並提供「☁️ 立即雲端同步」一鍵按鈕，避免遺漏紀錄或覆蓋試算表資料。</li>
+                                <li><strong>強化 SystemConfig 安全合併：</strong>同步學生名單至雲端時保留既有暗碼、LINE 設定與跨裝置紀錄，避免互相覆蓋。</li>
+                            </ul>
+                        </li>
+                        <li><strong>🎒 學生小幫手版 & 純清點版全面支援 API 通行暗碼：</strong>補齊「API 通行暗碼」輸入框、防旁窺顯示切換與同步驗證流程，徹底解決啟用暗碼保護後學生版無法抓取名單的問題。</li>
+                    </ul>
+                </div>
+
                 <!-- Ver 3.5.0 (資安防護與個資強化升級版) -->
                 <div class="border-l-4 border-emerald-600 pl-4 py-1 mb-4">
                     <div class="flex items-center justify-between font-bold text-gray-900 text-base mb-1">
                         <span class="text-emerald-700">Ver. 3.5.0 (資安防護、API 存取通行暗碼與個資強化升級版)</span>
-                        <span class="text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-mono">2026/11/06 (最新發布)</span>
+                        <span class="text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-mono">2026/11/06</span>
                     </div>
                     <ul class="list-disc list-inside space-y-1 text-gray-600">
                         <li><strong>🛡️ 雲端 GAS 引擎全端 API 通行暗碼 (Access Secret) 防護：</strong>
@@ -939,7 +956,7 @@
             <div class="w-full text-center mt-1 md:mt-0">
                 <h1 class="text-2xl md:text-3xl font-bold text-slate-900 flex justify-center items-center gap-2 flex-wrap">
                     <svg class="w-7 h-7 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm14 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>
-                    <span>QRcode自動清點作業系統</span> <span id="version-display" class="text-lg font-bold tracking-tight text-slate-500" data-version="3.4.3">Ver. 3.4.3</span>
+                    <span>QRcode自動清點作業系統</span> <span id="version-display" class="text-lg font-bold tracking-tight text-slate-500" data-version="3.5.1">Ver. 3.5.1</span>
                     <script>
                         (function() {
                             const isBeta = window.location.pathname.includes('/beta/');
