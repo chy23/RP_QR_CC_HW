@@ -867,6 +867,51 @@ function(e, ss, getSheetNames) {
     var clientSecret = (payload.authSecret || payload.apiKey || payload.secret || "").toString().trim();
     var isAuthValid = (!configuredSecret) || (clientSecret === configuredSecret);
 
+    // 跨裝置同步偵測：讀取/寫入最後操作裝置資訊 (依班級前綴分開紀錄)
+    function normalizeDevicePrefixKey(raw) {
+      var s = (raw || "").toString().trim();
+      if (s.indexOf("[") === 0 && s.lastIndexOf("]") === s.length - 1) {
+        s = s.substring(1, s.length - 1).trim();
+      }
+      return s || "default";
+    }
+    function readSystemConfigObj() {
+      var sh = ss.getSheetByName("SystemConfig");
+      if (!sh) return {};
+      try {
+        var str = sh.getRange("A1").getValue();
+        if (str) return JSON.parse(str) || {};
+      } catch (e) {}
+      return {};
+    }
+    function getLastDeviceForPrefix(prefixKey) {
+      var obj = readSystemConfigObj();
+      if (obj && obj.lastDevices && typeof obj.lastDevices === 'object') {
+        return obj.lastDevices[prefixKey] || null;
+      }
+      return null;
+    }
+    function saveLastDeviceForPrefix(prefixKey, devId, devLabel) {
+      if (!devId) return null;
+      var sh = ss.getSheetByName("SystemConfig");
+      if (!sh) {
+        sh = ss.insertSheet("SystemConfig");
+        try { sh.hideSheet(); } catch(e) {}
+      }
+      var obj = readSystemConfigObj();
+      if (!obj.lastDevices || typeof obj.lastDevices !== 'object') {
+        obj.lastDevices = {};
+      }
+      var info = {
+        deviceId: devId.toString().substring(0, 80),
+        deviceLabel: (devLabel || "未知裝置").toString().substring(0, 80),
+        timestamp: Date.now()
+      };
+      obj.lastDevices[prefixKey] = info;
+      sh.getRange("A1").setValue(JSON.stringify(obj));
+      return info;
+    }
+
     if (payload.action === 'ping') {
       var config = null;
       if (configSheet) {
@@ -890,11 +935,16 @@ function(e, ss, getSheetNames) {
         }
       }
 
+      var pingPrefixKey = normalizeDevicePrefixKey(payload.classPrefix);
+      var pingLastDevice = getLastDeviceForPrefix(pingPrefixKey);
+
       return ContentService.createTextOutput(JSON.stringify({
         status: 'success',
         sheetUrl: ss.getUrl(),
         hasSecret: !!configuredSecret,
         isAuthValid: isAuthValid,
+        lastDeviceInfo: isAuthValid ? pingLastDevice : null,
+        serverTime: Date.now(),
         config: disc.config
       })).setMimeType(ContentService.MimeType.JSON);
     }
@@ -928,7 +978,7 @@ function(e, ss, getSheetNames) {
       return ContentService.createTextOutput(JSON.stringify({
         status: 'error',
         code: 'UNAUTHORIZED',
-        message: '❌ API 通行暗碼驗證失敗！拒絕存取。請確認您的「0. 資料建置」中的 API 通行暗碼是否與雲端一致。'
+        message: '❌ API 通行暗碼驗證失敗！拒絕存取。請確認您的「API 通行暗碼」是否與雲端一致（教師版於「0. 資料建置」、學生版於上方連線設定欄輸入）。'
       })).setMimeType(ContentService.MimeType.JSON);
     }
     
@@ -1476,7 +1526,13 @@ function(e, ss, getSheetNames) {
         }
       }
       
-      return ContentService.createTextOutput(JSON.stringify({status: 'success', sheetsData: sheetsData})).setMimeType(ContentService.MimeType.JSON);
+      var pullPrefixKey = normalizeDevicePrefixKey(payload.classPrefix);
+      return ContentService.createTextOutput(JSON.stringify({
+        status: 'success',
+        sheetsData: sheetsData,
+        lastDeviceInfo: getLastDeviceForPrefix(pullPrefixKey),
+        serverTime: Date.now()
+      })).setMimeType(ContentService.MimeType.JSON);
     }
 
     // 備份全系統設定與學生名單
@@ -1510,7 +1566,13 @@ function(e, ss, getSheetNames) {
           configSheet = ss.insertSheet("SystemConfig");
           configSheet.hideSheet();
         }
-        configSheet.getRange("A1").setValue(JSON.stringify(payload.config));
+        var mergedCfg = readSystemConfigObj();
+        for (var ck in payload.config) {
+          if (payload.config.hasOwnProperty(ck)) {
+            mergedCfg[ck] = payload.config[ck];
+          }
+        }
+        configSheet.getRange("A1").setValue(JSON.stringify(mergedCfg));
       }
 
       return ContentService.createTextOutput(JSON.stringify({status: 'success'})).setMimeType(ContentService.MimeType.JSON);
@@ -1618,7 +1680,16 @@ function(e, ss, getSheetNames) {
           }
         });
       }
-      return ContentService.createTextOutput(JSON.stringify({"status": "success"})).setMimeType(ContentService.MimeType.JSON);
+      var savedDevInfo = null;
+      if (payload.deviceId) {
+        var upPrefixKey = normalizeDevicePrefixKey(payload.classPrefix);
+        savedDevInfo = saveLastDeviceForPrefix(upPrefixKey, payload.deviceId, payload.deviceLabel);
+      }
+      return ContentService.createTextOutput(JSON.stringify({
+        "status": "success",
+        "lastDeviceInfo": savedDevInfo,
+        "serverTime": Date.now()
+      })).setMimeType(ContentService.MimeType.JSON);
     }
   } catch (error) {
     return ContentService.createTextOutput(JSON.stringify({"status": "error", "message": error.toString()})).setMimeType(ContentService.MimeType.JSON);
