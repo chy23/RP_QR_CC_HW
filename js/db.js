@@ -5,18 +5,38 @@
         const IS_BETA = window.location.pathname.includes('/beta/');
         const STORAGE_PREFIX = IS_BETA ? 'BETA_' : '';
         
-        let appConfig = {
+        var appConfig = {
             gasUrl: '',
             gasSecret: '', // 雲端 API 通行暗碼 (Access Secret)
             sheetUrl: '',
             classes: [], // { id: '...', label: '112上-三年甲班', prefix: '112上-三年甲班' }
             activeClassId: null
         };
+        window.appConfig = appConfig;
 
         function loadAppConfig() {
             const data = localStorage.getItem(STORAGE_PREFIX + 'app_config');
             if (data) {
-                appConfig = JSON.parse(data);
+                try {
+                    const parsed = JSON.parse(data);
+                    if (parsed && typeof parsed === 'object') {
+                        appConfig = Object.assign({
+                            gasUrl: '',
+                            gasSecret: '',
+                            sheetUrl: '',
+                            classes: [],
+                            activeClassId: null
+                        }, parsed);
+                    }
+                } catch (e) {}
+                // 備援還原：若 app_config 缺少 gasUrl 或 gasSecret，從備援鍵值補回
+                if (!appConfig.gasUrl) {
+                    appConfig.gasUrl = localStorage.getItem(STORAGE_PREFIX + 'rp_qr_gas_url') || '';
+                }
+                if (!appConfig.gasSecret) {
+                    appConfig.gasSecret = localStorage.getItem(STORAGE_PREFIX + 'gas_auth_secret') || localStorage.getItem('gas_auth_secret') || '';
+                }
+                window.appConfig = appConfig;
             } else {
                 // 向後相容：從舊版遷移
                 const oldGasUrl = localStorage.getItem(STORAGE_PREFIX + 'rp_qr_gas_url') || '';
@@ -33,6 +53,7 @@
                 
                 
                 appConfig.gasUrl = oldGasUrl;
+                appConfig.gasSecret = localStorage.getItem(STORAGE_PREFIX + 'gas_auth_secret') || localStorage.getItem('gas_auth_secret') || '';
                 
                 const oldSheetUrl = localStorage.getItem(STORAGE_PREFIX + 'rp_qr_sheet_url') || '';
                 appConfig.sheetUrl = oldSheetUrl;
@@ -44,12 +65,23 @@
                     appConfig.classes.push({ id: 'default', label: label, prefix: '' });
                     appConfig.activeClassId = 'default';
                 }
+                window.appConfig = appConfig;
                 saveAppConfig();
             }
         }
 
         function saveAppConfig() {
-            localStorage.setItem(STORAGE_PREFIX + 'app_config', JSON.stringify(appConfig));
+            window.appConfig = appConfig;
+            try {
+                localStorage.setItem(STORAGE_PREFIX + 'app_config', JSON.stringify(appConfig));
+                if (appConfig.gasUrl) {
+                    localStorage.setItem(STORAGE_PREFIX + 'rp_qr_gas_url', appConfig.gasUrl);
+                }
+                if (appConfig.gasSecret) {
+                    localStorage.setItem(STORAGE_PREFIX + 'gas_auth_secret', appConfig.gasSecret);
+                    localStorage.setItem('gas_auth_secret', appConfig.gasSecret);
+                }
+            } catch (e) {}
         }
 
         function getActiveDbKey() {
@@ -66,14 +98,21 @@
         }
 
         function getGasUrl() {
-            if (window.appConfig && window.appConfig.gasUrl && window.appConfig.gasUrl.trim()) {
-                return window.appConfig.gasUrl.trim();
+            if (appConfig && appConfig.gasUrl && appConfig.gasUrl.trim()) {
+                return appConfig.gasUrl.trim();
+            }
+            const stored = localStorage.getItem(STORAGE_PREFIX + 'rp_qr_gas_url');
+            if (stored && stored.trim()) {
+                if (appConfig) {
+                    appConfig.gasUrl = stored.trim();
+                }
+                return stored.trim();
             }
             const input = document.getElementById('global-gas-url') || document.getElementById('gas-url');
             if (input && input.value && input.value.trim()) {
                 const val = input.value.trim();
-                if (window.appConfig) {
-                    window.appConfig.gasUrl = val;
+                if (appConfig) {
+                    appConfig.gasUrl = val;
                     saveAppConfig();
                 }
                 return val;
@@ -82,14 +121,21 @@
         }
 
         function getSheetUrl() {
-            if (window.appConfig && window.appConfig.sheetUrl && window.appConfig.sheetUrl.trim()) {
-                return window.appConfig.sheetUrl.trim();
+            if (appConfig && appConfig.sheetUrl && appConfig.sheetUrl.trim()) {
+                return appConfig.sheetUrl.trim();
+            }
+            const stored = localStorage.getItem(STORAGE_PREFIX + 'rp_qr_sheet_url');
+            if (stored && stored.trim()) {
+                if (appConfig) {
+                    appConfig.sheetUrl = stored.trim();
+                }
+                return stored.trim();
             }
             const input = document.getElementById('sheet-url');
             if (input && input.value && input.value.trim()) {
                 const val = input.value.trim();
-                if (window.appConfig) {
-                    window.appConfig.sheetUrl = val;
+                if (appConfig) {
+                    appConfig.sheetUrl = val;
                     saveAppConfig();
                 }
                 return val;
@@ -101,7 +147,7 @@
         window.getSheetUrl = getSheetUrl;
 
         window.getGasAuthSecret = function() {
-            return (window.appConfig && window.appConfig.gasSecret) ||
+            return (appConfig && appConfig.gasSecret) ||
                    localStorage.getItem(STORAGE_PREFIX + 'gas_auth_secret') ||
                    localStorage.getItem('gas_auth_secret') ||
                    (document.getElementById('global-gas-secret') && document.getElementById('global-gas-secret').value.trim()) ||
@@ -174,13 +220,15 @@
                 get: function() { return getGasUrl(); },
                 set: function(val) {
                     const trimmed = (val || '').trim();
-                    if (window.appConfig) {
-                        window.appConfig.gasUrl = trimmed;
+                    if (appConfig) {
+                        appConfig.gasUrl = trimmed;
                         saveAppConfig();
                     }
-                    const input = document.getElementById('global-gas-url') || document.getElementById('gas-url');
-                    if (input && input.value !== trimmed) {
-                        input.value = trimmed;
+                    if (!window.IS_STUDENT_HELPER_MODE) {
+                        const input = document.getElementById('global-gas-url') || document.getElementById('gas-url');
+                        if (input && input.value !== trimmed) {
+                            input.value = trimmed;
+                        }
                     }
                 },
                 configurable: true,
@@ -191,8 +239,8 @@
                 get: function() { return getSheetUrl(); },
                 set: function(val) {
                     const trimmed = (val || '').trim();
-                    if (window.appConfig) {
-                        window.appConfig.sheetUrl = trimmed;
+                    if (appConfig) {
+                        appConfig.sheetUrl = trimmed;
                         saveAppConfig();
                     }
                     const elSheet = document.getElementById('sheet-url');
