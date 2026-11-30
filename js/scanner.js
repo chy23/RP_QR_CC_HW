@@ -674,7 +674,9 @@
                     action: 'full_sync',
                     records: queue,
                     sheets: fullSyncData,
-                    authSecret: authSec
+                    authSecret: authSec,
+                    deviceId: (typeof getDeviceId === 'function') ? getDeviceId() : '',
+                    deviceLabel: (typeof getDeviceLabel === 'function') ? getDeviceLabel() : ''
                 })
             }).then(res => res.json()).then(data => {
                 isFlushingOfflineQueue = false;
@@ -682,6 +684,12 @@
                     const count = queue.length;
                     saveOfflineQueue([]);
                     updateSyncStatusBadge('synced');
+                    if (typeof markCloudSynced === 'function') {
+                        markCloudSynced(
+                            data.lastDeviceInfo || { deviceId: (typeof getDeviceId === 'function' ? getDeviceId() : ''), timestamp: Date.now() },
+                            data.serverTime || Date.now()
+                        );
+                    }
                     if (count > 0 && typeof showToast === 'function') {
                         showToast(`✅ 雲端同步完成！已成功送出 ${count} 筆清點紀錄至試算表。`, 'success');
                     }
@@ -1046,12 +1054,149 @@
             await preScanRefreshAndOverlapCheck(tasks);
         }
 
+        async function checkCrossDeviceBeforeScan() {
+            const currentGasUrl = (typeof getGasUrl === 'function') ? getGasUrl() : (window.gasUrl || '');
+            if (!currentGasUrl) return { isCrossDevice: false };
+
+            const myDevId = (typeof getDeviceId === 'function') ? getDeviceId() : '';
+            const syncMeta = (typeof getLocalCloudSyncMeta === 'function') ? getLocalCloudSyncMeta() : { localSyncedAt: 0, cloudTimestamp: 0, lastDeviceId: '' };
+            const authSec = (typeof getGasAuthSecret === 'function') ? getGasAuthSecret() : '';
+
+            let controller = null;
+            let timerId = null;
+            try {
+                if (typeof AbortController !== 'undefined') {
+                    controller = new AbortController();
+                    timerId = setTimeout(() => controller.abort(), 3500);
+                }
+                const resp = await fetch(currentGasUrl, {
+                    method: 'POST',
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    signal: controller ? controller.signal : undefined,
+                    body: JSON.stringify({
+                        action: 'ping',
+                        classPrefix: (typeof getActiveClassPrefix === 'function') ? getActiveClassPrefix() : '',
+                        authSecret: authSec
+                    })
+                });
+                if (timerId) clearTimeout(timerId);
+                const data = await resp.json();
+
+                if (data && data.hasSecret && data.isAuthValid === false) {
+                    return { authFailed: true };
+                }
+
+                if (data && data.status === 'success' && data.lastDeviceInfo && data.lastDeviceInfo.deviceId) {
+                    const cloudDev = data.lastDeviceInfo;
+                    const cloudTs = Number(cloudDev.timestamp) || 0;
+                    const localSyncedCloudTs = Number(syncMeta.cloudTimestamp) || 0;
+                    if (cloudDev.deviceId !== myDevId && (!localSyncedCloudTs || cloudTs > localSyncedCloudTs)) {
+                        return {
+                            isCrossDevice: true,
+                            reason: 'cloud_other_device',
+                            deviceInfo: cloudDev
+                        };
+                    }
+                    return { isCrossDevice: false };
+                }
+            } catch (e) {
+                if (timerId) clearTimeout(timerId);
+                console.warn('Pre-scan cross-device check skipped:', e && e.message ? e.message : e);
+            }
+
+            // 備援偵測：若此裝置從未執行過雲端同步，且本機沒有任何掃描紀錄（常見於新裝置/剛切換設備）
+            if (!syncMeta.localSyncedAt && (!db.records || db.records.length === 0)) {
+                return {
+                    isCrossDevice: true,
+                    reason: 'never_synced_device',
+                    deviceInfo: null
+                };
+            }
+            return { isCrossDevice: false };
+        }
+
+        function formatDeviceSyncTime(ts) {
+            if (!ts) return '';
+            const d = new Date(Number(ts));
+            if (isNaN(d.getTime())) return '';
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            const hh = String(d.getHours()).padStart(2, '0');
+            const mm = String(d.getMinutes()).padStart(2, '0');
+            return `${y}/${m}/${day} ${hh}:${mm}`;
+        }
+
         async function preScanRefreshAndOverlapCheck(selectedTasks) {
+            let syncedJustNow = false;
+
+            // 0. 掃描前偵測是否為跨裝置掃描
+            const currentGasUrl = (typeof getGasUrl === 'function') ? getGasUrl() : (window.gasUrl || '');
+            if (currentGasUrl && typeof Swal !== 'undefined') {
+                const crossCheck = await checkCrossDeviceBeforeScan();
+                if (crossCheck.authFailed) {
+                    const isStudentMode = !!document.getElementById('student-gas-config-card');
+                    await Swal.fire({
+                        icon: 'error',
+                        title: '🔒 API 通行暗碼驗證失敗',
+                        text: isStudentMode
+                            ? '請先在上方「雲端試算表連線」輸入正確的 API 通行暗碼並同步名單，再開始掃描。'
+                            : '請先至「0. 資料建置」確認 API 通行暗碼與雲端試算表一致，再開始掃描。',
+                        confirmButtonText: '我知道了'
+                    });
+                    return;
+                }
+
+                if (crossCheck.isCrossDevice) {
+                    const devLabel = (crossCheck.deviceInfo && crossCheck.deviceInfo.deviceLabel) ? crossCheck.deviceInfo.deviceLabel : '其他裝置';
+                    const devTime = (crossCheck.deviceInfo && crossCheck.deviceInfo.timestamp) ? formatDeviceSyncTime(crossCheck.deviceInfo.timestamp) : '';
+                    const detailHtml = crossCheck.reason === 'cloud_other_device'
+                        ? `<div class="bg-red-50 border border-red-300 text-red-900 p-3 rounded-xl text-sm text-left space-y-1.5">
+                               <div class="font-bold text-red-700">🚨 偵測到其他裝置剛剛更新過雲端資料！</div>
+                               <div class="text-xs text-slate-700 bg-white/80 border border-red-200 rounded-lg p-2 space-y-0.5">
+                                   <div>📱 <strong>最後操作裝置：</strong><span class="text-blue-700 font-bold">${devLabel}</span></div>
+                                   ${devTime ? `<div>🕒 <strong>雲端更新時間：</strong><span class="font-mono font-bold">${devTime}</span></div>` : ''}
+                               </div>
+                               <p class="text-xs leading-relaxed">您目前正在使用<strong>不同裝置</strong>進行掃描。若未先同步直接開掃，可能遺漏另一台裝置的掃描紀錄或造成試算表資料覆蓋，<strong>強烈建議立即進行雲端同步！</strong></p>
+                           </div>`
+                        : `<div class="bg-amber-50 border border-amber-300 text-amber-900 p-3 rounded-xl text-sm text-left space-y-1.5">
+                               <div class="font-bold text-amber-800">📱 偵測到跨裝置／首次於此裝置掃描！</div>
+                               <p class="text-xs leading-relaxed">此裝置目前尚未與雲端試算表同步最新掃描紀錄。為避免與其他電腦或平板的紀錄衝突或覆蓋，<strong>強烈建議先執行「雲端同步」再開始掃描！</strong></p>
+                           </div>`;
+
+                    const crossRes = await Swal.fire({
+                        title: '⚠️ 跨裝置掃描警示',
+                        html: detailHtml,
+                        icon: 'warning',
+                        showDenyButton: true,
+                        showCancelButton: true,
+                        confirmButtonText: '☁️ 立即雲端同步 (推薦)',
+                        denyButtonText: '略過同步，直接繼續',
+                        cancelButtonText: '返回修改',
+                        confirmButtonColor: '#2563eb',
+                        denyButtonColor: '#64748b'
+                    });
+
+                    if (crossRes.isConfirmed) {
+                        if (typeof syncFromGoogleSheets === 'function') {
+                            const ok = await syncFromGoogleSheets(false);
+                            if (ok) {
+                                syncedJustNow = true;
+                            } else {
+                                return; // 同步失敗時停留在原地，避免覆蓋資料
+                            }
+                        }
+                    } else if (!crossRes.isDenied) {
+                        return; // 使用者取消
+                    }
+                }
+            }
+
             const todayStr = getTodayDateStr();
             const dateInput = document.getElementById('scan-session-date');
             const dateVal = dateInput ? dateInput.value : todayStr;
             const isDateMismatch = (dateVal !== todayStr) || (window._pageLoadDateStr && window._pageLoadDateStr !== todayStr);
-            const justRefreshedRecently = window._lastPreScanRefreshAt && (Date.now() - window._lastPreScanRefreshAt < 180000);
+            const justRefreshedRecently = (window._lastPreScanRefreshAt && (Date.now() - window._lastPreScanRefreshAt < 180000)) || syncedJustNow;
 
             // 檢查所選作業與範圍是否已有舊紀錄 (可能造成資料重疊)
             const overlapDetails = [];
@@ -1114,12 +1259,12 @@
                 }
             }
 
-            await continueStartScanSession(selectedTasks);
+            await continueStartScanSession(selectedTasks, syncedJustNow);
         }
 
-        async function continueStartScanSession(selectedTasks) {
+        async function continueStartScanSession(selectedTasks, skipInitialSync = false) {
             try {
-                if (gasUrl) {
+                if (gasUrl && !skipInitialSync) {
                     showLoading();
                     const loadingTextEl = document.getElementById('loading-text');
                     if (loadingTextEl) {

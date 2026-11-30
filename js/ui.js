@@ -748,13 +748,19 @@ function deleteClass(id) {
                 
                 if(data.status === 'success' && data.sheetsData) {
                     parseCloudDataToRecords(data.sheetsData, silent);
+                    if (typeof markCloudSynced === 'function') {
+                        markCloudSynced(data.lastDeviceInfo, data.serverTime);
+                    }
                     if(!silent) showToast('雲端資料拉取成功！', 'success');
+                    return true;
                 } else {
                     if(!silent) showAlert('提示', '拉取失敗：' + (data.message || '未知錯誤'));
+                    return false;
                 }
             } catch (err) {
                 console.error(err);
                 if(!silent) showAlert('提示', '網路連線錯誤，請確認您的 GAS 網址正確且已發布最新版本 (包含 pull_sync 邏輯)！');
+                return false;
             } finally {
                 if(!silent) hideLoading();
             }
