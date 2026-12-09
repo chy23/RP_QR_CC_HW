@@ -7,6 +7,8 @@ on:
       - beta
       - 純清點作業版
       - student
+      - ITP
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -48,6 +50,13 @@ jobs:
           path: student-site
         continue-on-error: true
 
+      - name: Checkout ITP branch
+        uses: actions/checkout@v7
+        with:
+          ref: ITP
+          path: itp-site
+        continue-on-error: true
+
       - name: Prepare deployment directory
         run: |
           mkdir -p public
@@ -75,6 +84,12 @@ jobs:
             mkdir -p public/student
             cp -r student-site/* public/student/
           fi
+
+          # If ITP branch exists, copy it to /ITP/
+          if [ -d "itp-site" ]; then
+            mkdir -p public/ITP
+            cp -r itp-site/* public/ITP/
+          fi
           
           # Clean up any potential git internal folders copied
           rm -rf public/.git || true
@@ -82,6 +97,7 @@ jobs:
           rm -rf public/check-only/.git || true
           rm -rf public/check/.git || true
           rm -rf public/student/.git || true
+          rm -rf public/ITP/.git || true
 
       - name: Setup Pages
         uses: actions/configure-pages@v6
