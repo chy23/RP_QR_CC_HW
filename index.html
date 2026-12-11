@@ -1665,7 +1665,7 @@
                         7. 個人繳交狀況報表
                     </h2>
                     <p class="text-sm text-slate-500 mt-1">
-                        為每位孩子產出專屬 A4 溫馨學習通知單，呈現準時繳交率、遲交率與正向鼓勵評語，適合列印或另存 PDF。
+                        為每位孩子產出專屬 A4 溫馨學習通知單，呈現準時率、遲交率與正向鼓勵評語，適合列印或另存 PDF。
                     </p>
                 </div>
                 <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200/80 self-start sm:self-auto" role="group" aria-label="報表風格選擇">
@@ -1681,14 +1681,18 @@
                         <label for="report-custom-title" class="block text-xs font-bold text-amber-900 mb-1">通知單標題</label>
                         <input type="text" id="report-custom-title" value="學習成長與作業繳交溫馨通知單" placeholder="學習成長與作業繳交溫馨通知單" class="w-full border border-amber-200 bg-white/90 rounded-xl px-3 py-2 text-sm text-slate-800 focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none transition-all">
                     </div>
-                    <div class="md:col-span-5">
-                        <label for="report-teacher-note" class="block text-xs font-bold text-amber-900 mb-1">老師的溫馨叮嚀 <span class="font-normal text-amber-700">（留空將依每位孩子表現自動產生正向鼓勵語）</span></label>
+                    <div class="md:col-span-4">
+                        <label for="report-teacher-note" class="block text-xs font-bold text-amber-900 mb-1">老師的溫馨叮嚀 <span class="font-normal text-amber-700">（選填，預覽中亦可直接點字修改）</span></label>
                         <input type="text" id="report-teacher-note" placeholder="例：感謝家長平日的陪伴，讓我們一起陪孩子養成自律好習慣！" class="w-full border border-amber-200 bg-white/90 rounded-xl px-3 py-2 text-sm text-slate-800 focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none transition-all">
                     </div>
-                    <div class="md:col-span-3 flex items-center md:justify-end pt-2 md:pt-5">
-                        <label class="inline-flex items-center gap-2 text-xs font-bold text-amber-900 cursor-pointer select-none bg-white/80 border border-amber-200/90 px-3 py-2 rounded-xl hover:bg-amber-100/50 transition-colors">
-                            <input type="checkbox" id="report-include-signature" checked class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500">
-                            <span>附親師簽名與回饋欄</span>
+                    <div class="md:col-span-4 flex flex-wrap items-center md:justify-end gap-2 pt-2 md:pt-5">
+                        <label class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-900 cursor-pointer select-none bg-white/80 border border-amber-200/90 px-2.5 py-2 rounded-xl hover:bg-amber-100/50 transition-colors">
+                            <input type="checkbox" id="report-include-encourage" checked onchange="if(!document.getElementById('report-preview-container').classList.contains('hidden')) generateReport()" class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500">
+                            <span>🌟 正向鼓勵評語</span>
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-900 cursor-pointer select-none bg-white/80 border border-amber-200/90 px-2.5 py-2 rounded-xl hover:bg-amber-100/50 transition-colors">
+                            <input type="checkbox" id="report-include-signature" checked onchange="if(!document.getElementById('report-preview-container').classList.contains('hidden')) generateReport()" class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500">
+                            <span>💌 親師簽名欄</span>
                         </label>
                     </div>
                 </div>
@@ -2312,7 +2316,7 @@
     <script src="js/scanner.js?v=1792541300"></script>
     <script src="js/LineHubClient.js?v=1793260000"></script>
     <script src="js/export.js?v=1792641000"></script>
-    <script src="js/report.js?v=1796956000"></script>
+    <script src="js/report.js?v=1796958000"></script>
     <script src="js/reminders.js?v=1792304000"></script>
     <script src="js/main.js?v=1792304000"></script>
 
