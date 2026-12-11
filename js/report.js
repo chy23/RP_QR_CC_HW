@@ -1,6 +1,7 @@
 // js/report.js
 
 window._reportStyle = 'warm'; // 'warm' (溫馨正向通知單) | 'compact' (簡潔統計表)
+window._reportPeriodMode = 'all'; // 'all' | 'range' | 'months'
 
 function escapeReportHtml(str) {
     return (str === null || str === undefined ? '' : String(str))
@@ -39,11 +40,222 @@ function updateReportSelectionCounts() {
     if (taskBadge) taskBadge.textContent = `已選 ${taskCount} 項`;
 }
 
+function getReportSessionDateObj(tid, nn) {
+    const parseToDate = (val) => {
+        if (!val) return null;
+        if (typeof window.parseDateToEndOfDay === 'function') {
+            return window.parseDateToEndOfDay(val);
+        }
+        const m = String(val).trim().match(/^(20\d{2})[-\/](\d{1,2})[-\/](\d{1,2})/);
+        if (m) return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10), 23, 59, 59, 999);
+        return null;
+    };
+
+    if (Array.isArray(db.ranges)) {
+        const rg = db.ranges.find(x => x.taskId === tid && (x.noticeName || '') === (nn || ''));
+        if (rg && (rg.date || rg.dueDate)) {
+            const d = parseToDate(rg.date || rg.dueDate);
+            if (d) return d;
+        }
+    }
+    if (nn) {
+        const d = parseToDate(nn);
+        if (d) return d;
+    }
+    const recs = (db.records || []).filter(r => r.taskId === tid && (r.noticeName || '') === (nn || ''));
+    let earliest = null;
+    recs.forEach(r => {
+        if (r.dueDate || r.date || r.sessionDate) {
+            const d = parseToDate(r.dueDate || r.date || r.sessionDate);
+            if (d && (!earliest || d.getTime() < earliest.getTime())) earliest = d;
+            return;
+        }
+        const ts = (r.fullTimestamp || r.timestamp || '').toString().trim();
+        if (!ts) return;
+        const parsed = (typeof window.parseScanDateTime === 'function') ? window.parseScanDateTime(ts) : null;
+        if (parsed && !isNaN(parsed.getTime())) {
+            if (!earliest || parsed.getTime() < earliest.getTime()) earliest = parsed;
+        }
+    });
+    return earliest;
+}
+
+function getAvailableReportMonths() {
+    const monthSet = new Set();
+    const addDate = (d) => {
+        if (!d || isNaN(d.getTime())) return;
+        const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        monthSet.add(ym);
+    };
+
+    if (Array.isArray(db.ranges)) {
+        db.ranges.forEach(rg => {
+            const d = getReportSessionDateObj(rg.taskId, rg.noticeName || '');
+            addDate(d);
+        });
+    }
+    const seenPairs = new Set();
+    if (Array.isArray(db.records)) {
+        db.records.forEach(r => {
+            const key = `${r.taskId}||${r.noticeName || ''}`;
+            if (seenPairs.has(key)) return;
+            seenPairs.add(key);
+            const d = getReportSessionDateObj(r.taskId, r.noticeName || '');
+            addDate(d);
+        });
+    }
+    if (monthSet.size === 0) {
+        addDate(new Date());
+    }
+    return Array.from(monthSet).sort();
+}
+
+function renderReportMonths() {
+    const container = document.getElementById('report-months-container');
+    if (!container) return;
+    const prevChecked = new Set(Array.from(document.querySelectorAll('.report-month-cb:checked')).map(cb => cb.value));
+    const hasPrev = document.querySelectorAll('.report-month-cb').length > 0;
+    const months = getAvailableReportMonths();
+
+    container.innerHTML = months.map(ym => {
+        const [y, m] = ym.split('-');
+        const checked = hasPrev ? prevChecked.has(ym) : true;
+        return `
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-amber-50/70 text-xs font-bold text-slate-700 cursor-pointer select-none transition-colors">
+                <input type="checkbox" class="report-month-cb w-4 h-4 rounded text-amber-600 focus:ring-amber-500" value="${ym}" ${checked ? 'checked' : ''} onchange="onReportPeriodChanged()">
+                <span class="tabular-nums">${y}年 ${m}月</span>
+            </label>
+        `;
+    }).join('');
+    updateReportPeriodBadge();
+}
+
+function setReportPeriodMode(mode) {
+    window._reportPeriodMode = (mode === 'range' || mode === 'months') ? mode : 'all';
+    const modes = ['all', 'range', 'months'];
+    modes.forEach(m => {
+        const btn = document.getElementById(`report-period-mode-${m}`);
+        if (!btn) return;
+        if (m === window._reportPeriodMode) {
+            btn.className = 'px-3 py-1 rounded-lg text-xs font-bold transition-all duration-100 active:scale-95 bg-white text-slate-900 shadow-xs cursor-pointer';
+        } else {
+            btn.className = 'px-3 py-1 rounded-lg text-xs font-semibold transition-all duration-100 active:scale-95 text-slate-600 hover:text-slate-900 cursor-pointer';
+        }
+    });
+
+    const rangePanel = document.getElementById('report-period-range-panel');
+    const monthsPanel = document.getElementById('report-period-months-panel');
+    if (rangePanel) {
+        rangePanel.classList.toggle('hidden', window._reportPeriodMode !== 'range');
+        rangePanel.classList.toggle('flex', window._reportPeriodMode === 'range');
+    }
+    if (monthsPanel) {
+        monthsPanel.classList.toggle('hidden', window._reportPeriodMode !== 'months');
+    }
+    if (window._reportPeriodMode === 'months') {
+        renderReportMonths();
+    }
+    onReportPeriodChanged();
+}
+
+function selectAllReportMonths(check) {
+    document.querySelectorAll('.report-month-cb').forEach(cb => cb.checked = check);
+    onReportPeriodChanged();
+}
+
+function updateReportPeriodBadge() {
+    const badge = document.getElementById('report-period-summary-badge');
+    if (!badge) return;
+    if (window._reportPeriodMode === 'range') {
+        const s = (document.getElementById('report-date-start') || {}).value || '';
+        const e = (document.getElementById('report-date-end') || {}).value || '';
+        if (!s && !e) {
+            badge.textContent = '日期時段（不限）';
+        } else {
+            badge.textContent = `${s ? s.replace(/-/g, '/') : '不限'} ～ ${e ? e.replace(/-/g, '/') : '不限'}`;
+        }
+        badge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 tabular-nums';
+    } else if (window._reportPeriodMode === 'months') {
+        const checked = Array.from(document.querySelectorAll('.report-month-cb:checked')).map(cb => cb.value.replace('-', '/'));
+        badge.textContent = checked.length > 0 ? `已選 ${checked.length} 個月 (${checked.join('、')})` : '尚未勾選月份';
+        badge.className = checked.length > 0
+            ? 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 tabular-nums'
+            : 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700';
+    } else {
+        badge.textContent = '全部期間';
+        badge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-200/80 text-slate-700';
+    }
+}
+
+function onReportPeriodChanged() {
+    updateReportPeriodBadge();
+    const previewContainer = document.getElementById('report-preview-container');
+    if (previewContainer && !previewContainer.classList.contains('hidden')) {
+        if (window._reportPeriodMode === 'months' && document.querySelectorAll('.report-month-cb:checked').length === 0) {
+            return;
+        }
+        generateReport();
+    }
+}
+
+function getReportPeriodFilter() {
+    const mode = window._reportPeriodMode || 'all';
+    if (mode === 'range') {
+        const startStr = ((document.getElementById('report-date-start') || {}).value || '').trim();
+        const endStr = ((document.getElementById('report-date-end') || {}).value || '').trim();
+        let startDate = null;
+        let endDate = null;
+        if (startStr) {
+            const [y, m, d] = startStr.split('-').map(Number);
+            startDate = new Date(y, m - 1, d, 0, 0, 0, 0);
+        }
+        if (endStr) {
+            const [y, m, d] = endStr.split('-').map(Number);
+            endDate = new Date(y, m - 1, d, 23, 59, 59, 999);
+        }
+        if (startDate && endDate && startDate.getTime() > endDate.getTime()) {
+            return { error: '起始日期不能晚於結束日期，請重新選擇！' };
+        }
+        const label = (!startStr && !endStr)
+            ? ''
+            : `統計區間：${startStr ? startStr.replace(/-/g, '/') : '不限'} ～ ${endStr ? endStr.replace(/-/g, '/') : '不限'}`;
+        return { mode: 'range', startDate, endDate, displayLabel: label };
+    }
+    if (mode === 'months') {
+        const monthsList = Array.from(document.querySelectorAll('.report-month-cb:checked')).map(cb => cb.value).sort();
+        if (monthsList.length === 0) {
+            return { error: '請至少勾選一個月份！' };
+        }
+        const monthsSet = new Set(monthsList);
+        const label = `統計月份：${monthsList.map(m => m.replace('-', '/')).join('、')}`;
+        return { mode: 'months', monthsSet, monthsList, displayLabel: label };
+    }
+    return { mode: 'all', displayLabel: '' };
+}
+
+function isNoticeInReportPeriod(tid, nn, filter) {
+    if (!filter || filter.mode === 'all') return true;
+    const d = getReportSessionDateObj(tid, nn);
+    if (!d || isNaN(d.getTime())) return false;
+    if (filter.mode === 'range') {
+        if (filter.startDate && d.getTime() < filter.startDate.getTime()) return false;
+        if (filter.endDate && d.getTime() > filter.endDate.getTime()) return false;
+        return true;
+    }
+    if (filter.mode === 'months') {
+        const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        return filter.monthsSet.has(ym);
+    }
+    return true;
+}
+
 // 初始化報表頁籤：載入學生清單與作業清單
 function renderReportTab() {
     renderReportStudents();
     renderReportTasks();
+    renderReportMonths();
     updateReportSelectionCounts();
+    updateReportPeriodBadge();
 }
 
 function renderReportStudents() {
@@ -199,6 +411,12 @@ function generateReport() {
     }
     if (selectedTaskVals.length === 0) {
         showAlert('提示', "請至少選擇一項作業！");
+        return;
+    }
+
+    const periodFilter = getReportPeriodFilter();
+    if (periodFilter.error) {
+        showAlert('提示', periodFilter.error);
         return;
     }
 
@@ -762,6 +980,8 @@ function generateReport() {
         return `遲交 ${days} 天 ${hours} 小時`;
     }
 
+    let renderedStudentPages = 0;
+
     selectedStudentIds.forEach(sId => {
         const student = db.students.find(s => s.id === parseInt(sId));
         if (!student) return;
@@ -770,8 +990,9 @@ function generateReport() {
         let tableRows = '';
         let perfectItems = [];
         let overTwoDaysLateRecords = [];
+        let rowSeq = 0;
 
-        selectedTaskVals.forEach((tid, idx) => {
+        selectedTaskVals.forEach((tid) => {
             const t = db.tasks.find(x => x.id === tid);
             if (!t) return;
 
@@ -782,9 +1003,15 @@ function generateReport() {
                     if (!noticeNames.includes(rn)) noticeNames.push(rn);
                 });
             }
-            if (noticeNames.length === 0) noticeNames = [''];
+            if (periodFilter.mode !== 'all') {
+                noticeNames = noticeNames.filter(nn => isNoticeInReportPeriod(tid, nn, periodFilter));
+                if (noticeNames.length === 0) return; // 所選區間內此作業無紀錄則不列入
+            } else if (noticeNames.length === 0) {
+                noticeNames = [''];
+            }
 
             noticeNames.sort();
+            rowSeq++;
 
             let rowTotal = noticeNames.length;
             let rowSubmitted = 0;
@@ -893,7 +1120,7 @@ function generateReport() {
 
             tableRows += `
                 <tr>
-                    <td class="text-center nowrap" style="color:#78716c;">${idx + 1}</td>
+                    <td class="text-center nowrap" style="color:#78716c;">${rowSeq}</td>
                     <td style="font-weight:600; color:#1c1917;">${escapeReportHtml(t.subject)} · ${escapeReportHtml(t.name)}</td>
                     <td class="text-center nowrap">${effectiveRowTotal}</td>
                     <td class="text-center nowrap" style="color:#15803d; font-weight:700;">${rowSubmitted}</td>
@@ -978,6 +1205,13 @@ function generateReport() {
             perfectItems
         );
 
+        if (rowSeq === 0) {
+            return;
+        }
+        renderedStudentPages++;
+
+        const periodMetaText = periodFilter.displayLabel || `統計日期：${generatedTimeStr}`;
+
         const headerBlock = isWarmStyle
             ? `
                 <div class="notice-header">
@@ -988,7 +1222,7 @@ function generateReport() {
                     <div class="notice-title editable-field" contenteditable="true">${escapeReportHtml(reportTitle)}</div>
                     <div class="student-greeting">
                         <div>親愛的 <span class="student-name-pill">${escapeReportHtml(student.id)}號 ${escapeReportHtml(student.name)}</span> 家長，您好：</div>
-                        <div class="date-pill">統計日期：${generatedTimeStr}</div>
+                        <div class="date-pill">${escapeReportHtml(periodMetaText)}</div>
                     </div>
                 </div>
             `
@@ -996,7 +1230,7 @@ function generateReport() {
                 <div class="notice-header compact">
                     <div class="header-top">
                         <span class="class-meta">${escapeReportHtml(classHeaderText)}</span>
-                        <span class="date-pill">統計日期：${generatedTimeStr}</span>
+                        <span class="date-pill">${escapeReportHtml(periodMetaText)}</span>
                     </div>
                     <div class="notice-title editable-field" contenteditable="true" style="margin-bottom: 4px;">${escapeReportHtml(reportTitle)}</div>
                     <div style="font-size:11pt; font-weight:700; color:#334155;">學生：${escapeReportHtml(student.id)}號 ${escapeReportHtml(student.name)}</div>
@@ -1130,6 +1364,11 @@ function generateReport() {
             </div>
         `;
     });
+
+    if (renderedStudentPages === 0) {
+        showAlert('提示', '所選時間區段內查無任何符合的作業紀錄，請調整日期時段或勾選月份！');
+        return;
+    }
 
     printHTML += `
         </body>
