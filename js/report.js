@@ -205,12 +205,14 @@ function generateReport() {
     const isWarmStyle = window._reportStyle !== 'compact';
     const customTitleEl = document.getElementById('report-custom-title');
     const teacherNoteEl = document.getElementById('report-teacher-note');
+    const includeEncEl = document.getElementById('report-include-encourage');
     const includeSigEl = document.getElementById('report-include-signature');
 
     const reportTitle = (customTitleEl && customTitleEl.value.trim())
         ? customTitleEl.value.trim()
         : (isWarmStyle ? '學習成長與作業繳交溫馨通知單' : '個人作業繳交狀況統計表');
     const customTeacherNote = (teacherNoteEl && teacherNoteEl.value.trim()) ? teacherNoteEl.value.trim() : '';
+    const includeEncourage = includeEncEl ? includeEncEl.checked : true;
     const includeSignature = includeSigEl ? includeSigEl.checked : true;
 
     const classHeaderText = [
@@ -416,6 +418,31 @@ function generateReport() {
                     font-size: 9.2pt;
                     color: #44403c;
                 }
+                .editable-field {
+                    border-radius: 6px;
+                    transition: background-color 120ms ease, box-shadow 120ms ease;
+                    cursor: text;
+                }
+                .editable-field:hover {
+                    background: rgba(255, 255, 255, 0.65);
+                    box-shadow: 0 0 0 1px rgba(217, 119, 6, 0.35);
+                }
+                .editable-field:focus {
+                    outline: none;
+                    background: #ffffff;
+                    box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.55);
+                    padding: 2px 5px;
+                }
+                .edit-hint-tag {
+                    margin-left: auto;
+                    font-size: 7.5pt;
+                    color: #a16207;
+                    background: rgba(255, 255, 255, 0.75);
+                    border: 1px dashed #eab308;
+                    padding: 1px 7px;
+                    border-radius: 999px;
+                    user-select: none;
+                }
 
                 /* Editorial Table (No harsh vertical grid) */
                 .table-wrap {
@@ -616,6 +643,12 @@ function generateReport() {
                         padding: 0;
                         border-radius: 0;
                         box-shadow: none;
+                    }
+                    .edit-hint-tag { display: none !important; }
+                    .editable-field, .editable-field:hover, .editable-field:focus {
+                        background: transparent !important;
+                        box-shadow: none !important;
+                        padding: 0 !important;
                     }
                 }
                 @media (prefers-reduced-motion: reduce) {
@@ -832,9 +865,9 @@ function generateReport() {
             });
 
             const effectiveRowTotal = Math.max(0, rowTotal - rowExcused);
-            const onTimeRateNum = effectiveRowTotal > 0 ? Math.round((rowSubmitted / effectiveRowTotal) * 100) : null;
-            const lateRateNum = effectiveRowTotal > 0 ? Math.round((rowLate / effectiveRowTotal) * 100) : null;
-            const submitRateNum = effectiveRowTotal > 0 ? Math.round(((rowSubmitted + rowLate) / effectiveRowTotal) * 100) : null;
+            const onTimeRateNum = effectiveRowTotal > 0 ? Math.round((rowSubmitted / effectiveRowTotal) * 1000) / 10 : null;
+            const lateRateNum = effectiveRowTotal > 0 ? Math.round((rowLate / effectiveRowTotal) * 1000) / 10 : null;
+            const submitRateNum = effectiveRowTotal > 0 ? Math.round(((rowSubmitted + rowLate) / effectiveRowTotal) * 1000) / 10 : null;
 
             if (effectiveRowTotal >= 2 && onTimeRateNum === 100 && rowMissing === 0) {
                 perfectItems.push(`${t.subject} ${t.name}`);
@@ -843,9 +876,9 @@ function generateReport() {
             const onTimePillClass = onTimeRateNum === null ? 'pill-neutral' : (onTimeRateNum >= 85 ? 'pill-green' : (onTimeRateNum >= 65 ? 'pill-amber' : 'pill-rose'));
             const latePillClass = (lateRateNum !== null && lateRateNum > 0) ? 'pill-amber' : 'pill-neutral';
 
-            const onTimeRateText = onTimeRateNum !== null ? `${onTimeRateNum}%` : '-';
-            const lateRateText = lateRateNum !== null ? `${lateRateNum}%` : '-';
-            const submitRateText = submitRateNum !== null ? `${submitRateNum}%` : '-';
+            const onTimeRateText = onTimeRateNum !== null ? `${onTimeRateNum.toFixed(1)}%` : '-';
+            const lateRateText = lateRateNum !== null ? `${lateRateNum.toFixed(1)}%` : '-';
+            const submitRateText = submitRateNum !== null ? `${submitRateNum.toFixed(1)}%` : '-';
 
             const missingCellHtml = missingDetails.length > 0
                 ? `<span class="missing-detail-text">${missingDetails.map(escapeReportHtml).join('、')}</span>`
@@ -919,10 +952,15 @@ function generateReport() {
         }
 
         const effectiveStatsTotal = Math.max(0, stats.total - stats.excused);
-        const totalOnTimeRate = effectiveStatsTotal > 0 ? Math.round((stats.submitted / effectiveStatsTotal) * 100) : 0;
-        const totalLateRate = effectiveStatsTotal > 0 ? Math.round((stats.late / effectiveStatsTotal) * 100) : 0;
-        const totalSubmitRate = effectiveStatsTotal > 0 ? Math.round(((stats.submitted + stats.late) / effectiveStatsTotal) * 100) : 0;
-        const totalMissingRate = effectiveStatsTotal > 0 ? Math.round((stats.missing / effectiveStatsTotal) * 100) : 0;
+        const totalOnTimeRate = effectiveStatsTotal > 0 ? Math.round((stats.submitted / effectiveStatsTotal) * 1000) / 10 : 0;
+        const totalLateRate = effectiveStatsTotal > 0 ? Math.round((stats.late / effectiveStatsTotal) * 1000) / 10 : 0;
+        const totalSubmitRate = effectiveStatsTotal > 0 ? Math.round(((stats.submitted + stats.late) / effectiveStatsTotal) * 1000) / 10 : 0;
+        const totalMissingRate = effectiveStatsTotal > 0 ? Math.round((stats.missing / effectiveStatsTotal) * 1000) / 10 : 0;
+
+        const totalOnTimeRateStr = `${totalOnTimeRate.toFixed(1)}%`;
+        const totalLateRateStr = `${totalLateRate.toFixed(1)}%`;
+        const totalSubmitRateStr = `${totalSubmitRate.toFixed(1)}%`;
+        const totalMissingRateStr = `${totalMissingRate.toFixed(1)}%`;
 
         const encouragement = buildPositiveEncouragement(
             student.name,
@@ -940,7 +978,7 @@ function generateReport() {
                         <span class="eyebrow">🌿 親師共育 ‧ 學習成長通知</span>
                         <span class="class-meta">${escapeReportHtml(classHeaderText)}</span>
                     </div>
-                    <div class="notice-title">${escapeReportHtml(reportTitle)}</div>
+                    <div class="notice-title editable-field" contenteditable="true">${escapeReportHtml(reportTitle)}</div>
                     <div class="student-greeting">
                         <div>親愛的 <span class="student-name-pill">${escapeReportHtml(student.id)}號 ${escapeReportHtml(student.name)}</span> 家長，您好：</div>
                         <div class="date-pill">統計日期：${generatedTimeStr}</div>
@@ -953,7 +991,7 @@ function generateReport() {
                         <span class="class-meta">${escapeReportHtml(classHeaderText)}</span>
                         <span class="date-pill">統計日期：${generatedTimeStr}</span>
                     </div>
-                    <div class="notice-title" style="margin-bottom: 4px;">${escapeReportHtml(reportTitle)}</div>
+                    <div class="notice-title editable-field" contenteditable="true" style="margin-bottom: 4px;">${escapeReportHtml(reportTitle)}</div>
                     <div style="font-size:11pt; font-weight:700; color:#334155;">學生：${escapeReportHtml(student.id)}號 ${escapeReportHtml(student.name)}</div>
                 </div>
             `;
@@ -961,41 +999,42 @@ function generateReport() {
         const kpiBlock = `
             <div class="kpi-grid">
                 <div class="kpi-card ontime">
-                    <div class="kpi-label">準時繳交率</div>
-                    <div class="kpi-value" style="color:#15803d;">${totalOnTimeRate}%</div>
+                    <div class="kpi-label">準時率</div>
+                    <div class="kpi-value" style="color:#15803d;">${totalOnTimeRateStr}</div>
                     <div class="kpi-sub">準時完成 ${stats.submitted} / ${effectiveStatsTotal} 項</div>
                     <div class="progress-track"><div class="progress-fill" style="width:${totalOnTimeRate}%; background:#16a34a;"></div></div>
                 </div>
                 <div class="kpi-card late">
                     <div class="kpi-label">遲交率</div>
-                    <div class="kpi-value" style="color:${totalLateRate > 0 ? '#b45309' : '#78716c'};">${totalLateRate}%</div>
+                    <div class="kpi-value" style="color:${totalLateRate > 0 ? '#b45309' : '#78716c'};">${totalLateRateStr}</div>
                     <div class="kpi-sub">稍晚繳交 ${stats.late} 次</div>
                     <div class="progress-track"><div class="progress-fill" style="width:${totalLateRate}%; background:#d97706;"></div></div>
                 </div>
                 <div class="kpi-card submit">
                     <div class="kpi-label">總繳交率</div>
-                    <div class="kpi-value" style="color:#1d4ed8;">${totalSubmitRate}%</div>
-                    <div class="kpi-sub">累計繳交 ${stats.submitted + stats.late} 項${stats.excused > 0 ? ` · 請假${stats.excused}` : ''}</div>
+                    <div class="kpi-value" style="color:#1d4ed8;">${totalSubmitRateStr}</div>
+                    <div class="kpi-sub">累計繳交 ${stats.submitted + stats.late} 項</div>
                     <div class="progress-track"><div class="progress-fill" style="width:${totalSubmitRate}%; background:#2563eb;"></div></div>
                 </div>
                 <div class="kpi-card ${stats.missing === 0 ? 'perfect' : 'missing'}">
                     <div class="kpi-label">${isWarmStyle ? '待補交項目' : '缺交 / 沒帶'}</div>
                     <div class="kpi-value" style="color:${stats.missing === 0 ? '#15803d' : '#be123c'};">${stats.missing === 0 ? '0 項' : `${stats.missing} 項`}</div>
-                    <div class="kpi-sub">${stats.missing === 0 ? '🎉 全數完成好棒！' : `占比 ${totalMissingRate}%${stats.returned > 0 ? ` · 退回${stats.returned}` : ''}`}</div>
+                    <div class="kpi-sub">${stats.missing === 0 ? '🎉 全數完成好棒！' : `占比 ${totalMissingRateStr}${stats.returned > 0 ? ` · 退回${stats.returned}` : ''}`}</div>
                     <div class="progress-track"><div class="progress-fill" style="width:${stats.missing === 0 ? 100 : totalMissingRate}%; background:${stats.missing === 0 ? '#10b981' : '#e11d48'};"></div></div>
                 </div>
             </div>
         `;
 
-        const encourageBlock = isWarmStyle
+        const encourageBlock = (isWarmStyle && includeEncourage)
             ? `
                 <div class="encourage-card tone-${encouragement.tone}">
                     <div class="encourage-head">
-                        <span class="encourage-badge">${encouragement.badge}</span>
-                        <span class="encourage-title">給家長與孩子的暖心回饋</span>
+                        <span class="encourage-badge editable-field" contenteditable="true">${encouragement.badge}</span>
+                        <span class="encourage-title editable-field" contenteditable="true">給家長與孩子的暖心回饋</span>
+                        <span class="edit-hint-tag">✏️ 可直接點擊修改文字（列印時隱藏）</span>
                     </div>
-                    <p class="encourage-body">${encouragement.text}</p>
-                    ${customTeacherNote ? `<div class="teacher-custom-note"><strong>✍️ 老師的話：</strong>${escapeReportHtml(customTeacherNote)}</div>` : ''}
+                    <p class="encourage-body editable-field" contenteditable="true">${encouragement.text}</p>
+                    ${customTeacherNote ? `<div class="teacher-custom-note editable-field" contenteditable="true"><strong>✍️ 老師的話：</strong>${escapeReportHtml(customTeacherNote)}</div>` : ''}
                 </div>
             `
             : '';
@@ -1061,7 +1100,7 @@ function generateReport() {
                                 <th class="text-center">準時</th>
                                 <th class="text-center">遲交</th>
                                 <th class="text-center">${isWarmStyle ? '待補交' : '缺交'}</th>
-                                <th class="text-center">準時繳交率</th>
+                                <th class="text-center">準時率</th>
                                 <th class="text-center">遲交率</th>
                                 <th class="text-center">總繳交率</th>
                                 <th class="text-left">${isWarmStyle ? '待補交明細' : '缺交/沒帶明細'}</th>
@@ -1074,7 +1113,6 @@ function generateReport() {
                 </div>
 
                 ${remarksBlock}
-                ${leaveRowsHTML}
                 ${signatureBlock}
 
                 <div class="footer">
