@@ -1,9 +1,49 @@
 // js/report.js
 
+window._reportStyle = 'warm'; // 'warm' (溫馨正向通知單) | 'compact' (簡潔統計表)
+
+function escapeReportHtml(str) {
+    return (str === null || str === undefined ? '' : String(str))
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function setReportStyle(style) {
+    window._reportStyle = (style === 'compact') ? 'compact' : 'warm';
+    const btnWarm = document.getElementById('report-style-warm');
+    const btnCompact = document.getElementById('report-style-compact');
+    if (btnWarm && btnCompact) {
+        if (window._reportStyle === 'warm') {
+            btnWarm.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition-all duration-150 active:scale-95 bg-white text-amber-800 shadow-xs cursor-pointer';
+            btnCompact.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 active:scale-95 text-slate-600 hover:text-slate-900 cursor-pointer';
+        } else {
+            btnCompact.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition-all duration-150 active:scale-95 bg-white text-slate-900 shadow-xs cursor-pointer';
+            btnWarm.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 active:scale-95 text-slate-600 hover:text-slate-900 cursor-pointer';
+        }
+    }
+    const previewContainer = document.getElementById('report-preview-container');
+    if (previewContainer && !previewContainer.classList.contains('hidden')) {
+        generateReport();
+    }
+}
+
+function updateReportSelectionCounts() {
+    const stuCount = document.querySelectorAll('.report-student-cb:checked').length;
+    const taskCount = document.querySelectorAll('.report-task-cb:checked').length;
+    const stuBadge = document.getElementById('report-student-count-badge');
+    const taskBadge = document.getElementById('report-task-count-badge');
+    if (stuBadge) stuBadge.textContent = `已選 ${stuCount} 位`;
+    if (taskBadge) taskBadge.textContent = `已選 ${taskCount} 項`;
+}
+
 // 初始化報表頁籤：載入學生清單與作業清單
 function renderReportTab() {
     renderReportStudents();
     renderReportTasks();
+    updateReportSelectionCounts();
 }
 
 function renderReportStudents() {
@@ -13,18 +53,20 @@ function renderReportStudents() {
 
     if (!db.students || db.students.length === 0) {
         container.innerHTML = '<div class="text-gray-500 p-2 col-span-full">尚未建立學生名單</div>';
+        updateReportSelectionCounts();
         return;
     }
 
     db.students.forEach(s => {
         const label = document.createElement('label');
-        label.className = 'w-1/2 sm:w-1/3 md:w-1/4 lg:w-1/5 flex items-center gap-2 p-1 hover:bg-gray-100 rounded cursor-pointer';
+        label.className = 'w-1/2 sm:w-1/3 md:w-1/4 lg:w-1/5 flex items-center gap-2 p-1.5 hover:bg-amber-50/70 rounded-lg cursor-pointer transition-colors';
         label.innerHTML = `
-            <input type="checkbox" class="report-student-cb rounded text-amber-600 focus:ring-amber-500" value="${s.id}" checked>
-            <span class="truncate">${s.id} ${s.name}</span>
+            <input type="checkbox" class="report-student-cb rounded text-amber-600 focus:ring-amber-500" value="${s.id}" checked onchange="updateReportSelectionCounts()">
+            <span class="truncate text-slate-700">${escapeReportHtml(s.id)} ${escapeReportHtml(s.name)}</span>
         `;
         container.appendChild(label);
     });
+    updateReportSelectionCounts();
 }
 
 function renderReportTasks() {
@@ -34,6 +76,7 @@ function renderReportTasks() {
 
     if (!db.tasks || db.tasks.length === 0) {
         container.innerHTML = '<div class="text-gray-500 p-2">尚未建立作業項目</div>';
+        updateReportSelectionCounts();
         return;
     }
 
@@ -47,18 +90,18 @@ function renderReportTasks() {
     for (const [subject, tasks] of Object.entries(grouped)) {
         const accId = 'report-acc-' + subject;
         html += `
-            <div class="border rounded mb-2 overflow-hidden">
-                <button type="button" onclick="toggleAccordion('${accId}')" class="w-full text-left px-4 py-2 bg-amber-50 hover:bg-amber-100 font-bold text-amber-800 flex justify-between items-center border-b border-amber-200">
-                    <span>${subject} <span class="text-xs font-normal text-amber-600">(${tasks.length})</span></span>
+            <div class="border border-slate-200/80 rounded-xl mb-2 overflow-hidden">
+                <button type="button" onclick="toggleAccordion('${accId}')" class="w-full text-left px-4 py-2 bg-amber-50/80 hover:bg-amber-100/80 font-bold text-amber-900 flex justify-between items-center border-b border-amber-200/70 transition-colors cursor-pointer">
+                    <span>${escapeReportHtml(subject)} <span class="text-xs font-normal text-amber-700">(${tasks.length})</span></span>
                     <svg id="${accId}-icon" class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                 </button>
                 <div id="${accId}" class="hidden flex-col bg-white">
                     ${tasks.map(t => {
                         const typeStr = t.type === 'fixed' ? '[固]' : '[浮]';
                         return `
-                        <label class="flex items-center space-x-2 px-4 py-2 hover:bg-gray-50 rounded-none cursor-pointer border-b last:border-b-0 border-gray-100">
-                            <input type="checkbox" value="${t.id}" class="report-task-cb w-4 h-4 text-amber-600 rounded focus:ring-amber-500" data-subject="${t.subject}" data-type="${t.type}">
-                            <span class="text-sm text-gray-700">${typeStr} ${t.name}</span>
+                        <label class="flex items-center space-x-2 px-4 py-2 hover:bg-slate-50 rounded-none cursor-pointer border-b last:border-b-0 border-slate-100 transition-colors">
+                            <input type="checkbox" value="${escapeReportHtml(t.id)}" class="report-task-cb w-4 h-4 text-amber-600 rounded focus:ring-amber-500" data-subject="${escapeReportHtml(t.subject)}" data-type="${escapeReportHtml(t.type)}" onchange="updateReportSelectionCounts()">
+                            <span class="text-sm text-slate-700">${typeStr} ${escapeReportHtml(t.name)}</span>
                         </label>
                         `;
                     }).join('')}
@@ -67,35 +110,83 @@ function renderReportTasks() {
         `;
     }
     container.innerHTML = html;
+    updateReportSelectionCounts();
 }
 
 function selectFixedTasksReport() {
     const cbs = Array.from(document.querySelectorAll('.report-task-cb')).filter(cb => cb.dataset.type === 'fixed');
-    if(cbs.length === 0) return;
+    if (cbs.length === 0) return;
     const allChecked = cbs.every(cb => cb.checked);
     cbs.forEach(cb => cb.checked = !allChecked);
+    updateReportSelectionCounts();
 }
 
 function selectFloatingTasksReport() {
     const cbs = Array.from(document.querySelectorAll('.report-task-cb')).filter(cb => cb.dataset.type === 'floating');
-    if(cbs.length === 0) return;
+    if (cbs.length === 0) return;
     const allChecked = cbs.every(cb => cb.checked);
     cbs.forEach(cb => cb.checked = !allChecked);
+    updateReportSelectionCounts();
 }
 
 function selectSubjectTasksReport(subject) {
     const cbs = Array.from(document.querySelectorAll('.report-task-cb')).filter(cb => cb.dataset.subject === subject);
-    if(cbs.length === 0) return;
+    if (cbs.length === 0) return;
     const allChecked = cbs.every(cb => cb.checked);
     cbs.forEach(cb => cb.checked = !allChecked);
+    updateReportSelectionCounts();
 }
 
 function selectAllReportStudents(check) {
     document.querySelectorAll('.report-student-cb').forEach(cb => cb.checked = check);
+    updateReportSelectionCounts();
 }
 
 function selectAllReportTasks(check) {
     document.querySelectorAll('.report-task-cb').forEach(cb => cb.checked = check);
+    updateReportSelectionCounts();
+}
+
+// 依據學生表現動態產出正向教育鼓勵評語
+function buildPositiveEncouragement(studentName, onTimeRate, lateRate, submitRate, missingCount, perfectItems) {
+    const nameStr = escapeReportHtml(studentName);
+    const highlightText = perfectItems.length > 0
+        ? `特別值得肯定的是，在「${perfectItems.slice(0, 3).map(escapeReportHtml).join('、')}」${perfectItems.length > 3 ? '等項目' : ''}表現出 100% 準時完成的好習慣！`
+        : '';
+
+    if (onTimeRate >= 95 && missingCount === 0) {
+        return {
+            badge: '🌟 自律小達人',
+            tone: 'emerald',
+            text: `${nameStr}本階段的作業表現非常亮眼！幾乎每一份作業都能準時且用心完成，展現出極佳的責任感與時間管理能力。${highlightText}請家長不吝給予大大的擁抱與肯定，讓這份自信持續發光！`
+        };
+    }
+    if (onTimeRate >= 85 && missingCount === 0) {
+        return {
+            badge: '✨ 穩健成長中',
+            tone: 'emerald',
+            text: `${nameStr}本階段所有作業皆已完成，整體表現相當穩定！${highlightText}少數稍晚繳交的項目，只要稍微調整放學後的作息節奏，相信很快就能更加從容準時，一起為孩子的努力喝采！`
+        };
+    }
+    if (submitRate >= 90 && missingCount <= 1) {
+        return {
+            badge: '🌱 負責任的好孩子',
+            tone: 'amber',
+            text: `${nameStr}很有責任感，絕大多數的作業都有努力完成！${highlightText}${lateRate >= 15 ? '接下來我們一起練習提早安排寫作業的時間，減少趕工與遲交的壓力，' : ''}${missingCount === 1 ? '目前僅剩 1 項作業待補齊，' : ''}邀請家長溫柔陪伴與鼓勵，陪孩子一步步建立更有餘裕的學習節奏。`
+        };
+    }
+    if (missingCount <= 2) {
+        return {
+            badge: '💛 持續進步中',
+            tone: 'amber',
+            text: `${nameStr}已經完成了大部分的作業，值得先肯定孩子的付出！${highlightText}目前尚有 ${missingCount} 項待補交項目，邀請家長與孩子一起檢視聯絡簿與書包，安排輕鬆的時間逐一補齊，累積完成任務的成就感！`
+        };
+    }
+    return {
+        badge: '🤝 親師攜手陪伴',
+        tone: 'warm',
+        text: `學習習慣的養成需要時間與耐心的陪伴。${nameStr}在部分作業上已經展現努力，${highlightText}本階段尚有 ${missingCount} 項作業待完成${lateRate >= 20 ? '，部分項目也較晚繳交' : ''}。歡迎親師一起陪伴孩子建立「每天固定時段完成並檢查作業」的小節奏，不急不躁，我們一起陪孩子慢慢進步！`
+    };
 }
 
 function generateReport() {
@@ -111,54 +202,366 @@ function generateReport() {
         return;
     }
 
+    const isWarmStyle = window._reportStyle !== 'compact';
+    const customTitleEl = document.getElementById('report-custom-title');
+    const teacherNoteEl = document.getElementById('report-teacher-note');
+    const includeSigEl = document.getElementById('report-include-signature');
 
-let printHTML = `
-        <html>
+    const reportTitle = (customTitleEl && customTitleEl.value.trim())
+        ? customTitleEl.value.trim()
+        : (isWarmStyle ? '學習成長與作業繳交溫馨通知單' : '個人作業繳交狀況統計表');
+    const customTeacherNote = (teacherNoteEl && teacherNoteEl.value.trim()) ? teacherNoteEl.value.trim() : '';
+    const includeSignature = includeSigEl ? includeSigEl.checked : true;
+
+    const classHeaderText = [
+        (db.classInfo && db.classInfo.schoolName) || '',
+        (db.classInfo && db.classInfo.academicYear) ? `${db.classInfo.academicYear}學年度` : '',
+        (db.classInfo && db.classInfo.semester) || '',
+        (db.classInfo && db.classInfo.className) || ''
+    ].filter(Boolean).join(' ');
+
+    const generatedTimeStr = new Date().toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit' });
+
+    let printHTML = `
+        <!DOCTYPE html>
+        <html lang="zh-Hant">
         <head>
-            <title>個人繳交狀況報表</title>
+            <meta charset="UTF-8">
+            <title>${escapeReportHtml(reportTitle)}</title>
             <style>
-                @page { size: A4; margin: 2cm; }
-                body { font-family: 'Helvetica Neue', Arial, 'Microsoft JhengHei', sans-serif; margin: 0; padding: 0; color: #333; }
-                .page { page-break-after: always; min-height: 25cm; position: relative; }
-                .page:last-child { page-break-after: auto; }
-                h1 { text-align: center; color: #1e3a8a; border-bottom: 2px solid #1e3a8a; padding-bottom: 10px; margin-bottom: 20px; }
-                .header-info { display: flex; justify-content: space-between; font-size: 14pt; font-weight: bold; margin-bottom: 20px; }
-                table { width: 100%; border-collapse: collapse; margin-bottom: 24px; font-size: 10.5pt; }
-                th, td { border: 1px solid #cbd5e1; padding: 7px 6px; text-align: left; }
-                th { background-color: #f1f5f9; font-weight: bold; color: #334155; white-space: nowrap; }
+                @page { size: A4; margin: 1.3cm 1.4cm; }
+                * { box-sizing: border-box; }
+                body {
+                    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+                    font-optical-sizing: auto;
+                    -webkit-font-smoothing: antialiased;
+                    margin: 0;
+                    padding: 20px 16px;
+                    color: #1c1917;
+                    background: #f5f5f4;
+                    line-height: 1.5;
+                }
+                .page {
+                    max-width: 210mm;
+                    min-height: 270mm;
+                    margin: 0 auto 24px auto;
+                    background: #ffffff;
+                    border-radius: 14px;
+                    box-shadow: 0 10px 32px rgba(28, 25, 23, 0.08), 0 1px 3px rgba(28, 25, 23, 0.05);
+                    padding: 14mm 15mm 12mm 15mm;
+                    position: relative;
+                    display: flex;
+                    flex-direction: column;
+                    page-break-after: always;
+                }
+                .page:last-child { page-break-after: auto; margin-bottom: 0; }
+
+                /* Header */
+                .notice-header {
+                    background: linear-gradient(135deg, #fffbf5 0%, #fef3e2 100%);
+                    border: 1px solid #f5d8a8;
+                    border-radius: 12px;
+                    padding: 14px 18px;
+                    margin-bottom: 14px;
+                }
+                .notice-header.compact {
+                    background: #f8fafc;
+                    border-color: #e2e8f0;
+                    padding: 12px 16px;
+                }
+                .header-top {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    margin-bottom: 6px;
+                }
+                .eyebrow {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 4px;
+                    font-size: 8.5pt;
+                    font-weight: 700;
+                    letter-spacing: 0.04em;
+                    color: #9a5b13;
+                    background: rgba(255, 255, 255, 0.85);
+                    border: 1px solid #f5d8a8;
+                    padding: 2px 10px;
+                    border-radius: 999px;
+                }
+                .class-meta {
+                    font-size: 9pt;
+                    color: #78716c;
+                    font-weight: 600;
+                    letter-spacing: 0.01em;
+                }
+                .notice-title {
+                    font-size: 17pt;
+                    font-weight: 800;
+                    letter-spacing: -0.02em;
+                    line-height: 1.25;
+                    color: #1c1917;
+                    margin: 4px 0 8px 0;
+                }
+                .student-greeting {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: baseline;
+                    flex-wrap: wrap;
+                    gap: 8px;
+                    padding-top: 8px;
+                    border-top: 1px dashed rgba(180, 130, 70, 0.35);
+                    font-size: 10.5pt;
+                    color: #44403c;
+                }
+                .student-name-pill {
+                    font-size: 12pt;
+                    font-weight: 800;
+                    color: #1c1917;
+                }
+                .date-pill {
+                    font-size: 8.5pt;
+                    color: #78716c;
+                    font-variant-numeric: tabular-nums;
+                }
+
+                /* Hero KPI Summary Cards */
+                .kpi-grid {
+                    display: grid;
+                    grid-template-columns: repeat(4, 1fr);
+                    gap: 10px;
+                    margin-bottom: 14px;
+                }
+                .kpi-card {
+                    border-radius: 11px;
+                    padding: 10px 12px;
+                    border: 1px solid #e7e5e4;
+                    background: #fafaf9;
+                }
+                .kpi-card.ontime { background: #f0fdf4; border-color: #bbf7d0; }
+                .kpi-card.late { background: #fffbeb; border-color: #fde68a; }
+                .kpi-card.submit { background: #eff6ff; border-color: #bfdbfe; }
+                .kpi-card.missing { background: #fff1f2; border-color: #fecdd3; }
+                .kpi-card.perfect { background: #ecfdf5; border-color: #a7f3d0; }
+                .kpi-label {
+                    font-size: 8.5pt;
+                    font-weight: 700;
+                    letter-spacing: 0.02em;
+                    color: #57534e;
+                    margin-bottom: 3px;
+                }
+                .kpi-value {
+                    font-size: 17pt;
+                    font-weight: 800;
+                    letter-spacing: -0.02em;
+                    line-height: 1.15;
+                    font-variant-numeric: tabular-nums;
+                }
+                .kpi-sub {
+                    font-size: 8pt;
+                    color: #78716c;
+                    margin-top: 2px;
+                    font-variant-numeric: tabular-nums;
+                }
+                .progress-track {
+                    height: 4px;
+                    background: rgba(15, 23, 42, 0.08);
+                    border-radius: 999px;
+                    overflow: hidden;
+                    margin-top: 6px;
+                }
+                .progress-fill { height: 100%; border-radius: 999px; }
+
+                /* Positive Encouragement Card */
+                .encourage-card {
+                    border-radius: 11px;
+                    padding: 11px 14px;
+                    margin-bottom: 14px;
+                    border: 1px solid #d6d3d1;
+                    border-left: 4px solid #16a34a;
+                    background: #f7fee7;
+                }
+                .encourage-card.tone-emerald { background: #f0fdf4; border-color: #bbf7d0; border-left-color: #16a34a; }
+                .encourage-card.tone-amber { background: #fffbeb; border-color: #fde68a; border-left-color: #d97706; }
+                .encourage-card.tone-warm { background: #fff7ed; border-color: #fed7aa; border-left-color: #ea580c; }
+                .encourage-head {
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    margin-bottom: 4px;
+                }
+                .encourage-badge {
+                    font-size: 8.5pt;
+                    font-weight: 800;
+                    color: #1c1917;
+                    background: rgba(255, 255, 255, 0.85);
+                    padding: 1px 9px;
+                    border-radius: 999px;
+                    border: 1px solid rgba(0, 0, 0, 0.08);
+                }
+                .encourage-title {
+                    font-size: 9pt;
+                    font-weight: 700;
+                    color: #57534e;
+                }
+                .encourage-body {
+                    font-size: 9.5pt;
+                    color: #292524;
+                    line-height: 1.55;
+                    margin: 0;
+                }
+                .teacher-custom-note {
+                    margin-top: 6px;
+                    padding-top: 6px;
+                    border-top: 1px dashed rgba(0, 0, 0, 0.12);
+                    font-size: 9.2pt;
+                    color: #44403c;
+                }
+
+                /* Editorial Table (No harsh vertical grid) */
+                .table-wrap {
+                    border: 1px solid #e7e5e4;
+                    border-radius: 11px;
+                    overflow: hidden;
+                    margin-bottom: 14px;
+                }
+                table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    font-size: 9.5pt;
+                    font-variant-numeric: tabular-nums;
+                }
+                thead th {
+                    background: #fafaf9;
+                    color: #57534e;
+                    font-weight: 700;
+                    font-size: 8.5pt;
+                    letter-spacing: 0.02em;
+                    padding: 8px 6px;
+                    border-bottom: 1px solid #e7e5e4;
+                    white-space: nowrap;
+                }
+                tbody td {
+                    padding: 7px 6px;
+                    border-bottom: 1px solid #f5f5f4;
+                    color: #292524;
+                    vertical-align: middle;
+                }
+                tbody tr:last-child td { border-bottom: none; }
+                tbody tr:nth-child(even) { background: #fcfcfb; }
                 .text-center { text-align: center; }
                 .text-left { text-align: left; }
                 .nowrap { white-space: nowrap; }
-                .status-ok { color: #15803d; font-weight: bold; }
-                .status-late { color: #b45309; font-weight: bold; }
-                .status-missing { color: #b91c1c; font-weight: bold; }
-                .status-returned { color: #b45309; font-weight: bold; }
-                .status-excused { color: #475569; font-weight: bold; }
-                
-                .summary-box { 
-                    border: 2px solid #1e3a8a; 
-                    border-radius: 8px; 
-                    padding: 14px 10px; 
-                    background-color: #f8fafc;
-                    display: flex;
-                    flex-wrap: wrap;
-                    justify-content: space-around;
-                    gap: 10px;
+
+                .rate-pill {
+                    display: inline-block;
+                    padding: 1px 7px;
+                    border-radius: 999px;
+                    font-size: 8.5pt;
+                    font-weight: 700;
+                    min-width: 40px;
                     text-align: center;
                 }
-                .summary-item { display: flex; flex-direction: column; min-width: 90px; }
-                .summary-label { font-size: 10pt; color: #64748b; margin-bottom: 4px; }
-                .summary-val { font-size: 16pt; font-weight: bold; color: #1e293b; }
-                .summary-sub { font-size: 10pt; color: #64748b; font-weight: normal; }
-                .val-ontime { color: #15803d; }
-                .val-late { color: #d97706; }
-                .val-submit { color: #1d4ed8; }
-                .val-missing { color: #b91c1c; }
-                
-                .footer { position: absolute; bottom: 0; width: 100%; text-align: center; font-size: 10pt; color: #94a3b8; }
-                
+                .pill-green { background: #dcfce7; color: #166534; }
+                .pill-amber { background: #fef3c7; color: #92400e; }
+                .pill-rose { background: #ffe4e6; color: #9f1239; }
+                .pill-neutral { background: #f5f5f4; color: #78716c; font-weight: 500; }
+
+                .all-done-tag {
+                    color: #15803d;
+                    font-size: 8.5pt;
+                    font-weight: 600;
+                }
+                .missing-detail-text {
+                    color: #be123c;
+                    font-size: 8.8pt;
+                    line-height: 1.4;
+                }
+
+                /* Leave section */
+                .section-title {
+                    font-size: 10.5pt;
+                    font-weight: 700;
+                    color: #44403c;
+                    margin: 6px 0 6px 0;
+                    display: flex;
+                    align-items: center;
+                    gap: 6px;
+                }
+                .section-sub {
+                    font-size: 8.5pt;
+                    font-weight: 400;
+                    color: #78716c;
+                }
+
+                /* Parent Signature & Feedback Box */
+                .signature-box {
+                    margin-top: auto;
+                    border: 1.5px dashed #d6d3d1;
+                    border-radius: 11px;
+                    padding: 11px 14px;
+                    background: #fafaf9;
+                }
+                .sig-title {
+                    font-size: 9.5pt;
+                    font-weight: 700;
+                    color: #44403c;
+                    margin-bottom: 6px;
+                }
+                .sig-feedback-line {
+                    font-size: 8.8pt;
+                    color: #78716c;
+                    border-bottom: 1px solid #d6d3d1;
+                    padding-bottom: 14px;
+                    margin-bottom: 10px;
+                }
+                .sig-row {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    font-size: 9.5pt;
+                    color: #44403c;
+                    gap: 16px;
+                }
+                .sig-field {
+                    flex: 1;
+                    display: flex;
+                    align-items: flex-end;
+                    gap: 6px;
+                }
+                .sig-line {
+                    flex: 1;
+                    border-bottom: 1px solid #a8a29e;
+                    height: 16px;
+                }
+
+                .footer {
+                    margin-top: 10px;
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    font-size: 8pt;
+                    color: #a8a29e;
+                    letter-spacing: 0.01em;
+                }
+
                 @media print {
-                    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+                    body {
+                        background: #ffffff;
+                        padding: 0;
+                        -webkit-print-color-adjust: exact;
+                        print-color-adjust: exact;
+                    }
+                    .page {
+                        max-width: none;
+                        min-height: 266mm;
+                        margin: 0;
+                        padding: 0;
+                        border-radius: 0;
+                        box-shadow: none;
+                    }
+                }
+                @media (prefers-reduced-motion: reduce) {
+                    * { transition: none !important; animation: none !important; }
                 }
             </style>
         </head>
@@ -171,12 +574,12 @@ let printHTML = `
 
         let stats = { total: 0, submitted: 0, missing: 0, returned: 0, excused: 0, late: 0 };
         let tableRows = '';
+        let perfectItems = [];
 
         selectedTaskVals.forEach((tid, idx) => {
             const t = db.tasks.find(x => x.id === tid);
             if (!t) return;
-            
-            // Find all noticeNames for this taskId
+
             let noticeNames = [...new Set(db.records.filter(r => r.taskId === tid).map(r => r.noticeName || ''))];
             if (db.ranges) {
                 const rangeNotices = db.ranges.filter(r => r.taskId === tid).map(r => r.noticeName || '');
@@ -185,9 +588,9 @@ let printHTML = `
                 });
             }
             if (noticeNames.length === 0) noticeNames = [''];
-            
+
             noticeNames.sort();
-            
+
             let rowTotal = noticeNames.length;
             let rowSubmitted = 0;
             let rowLate = 0;
@@ -195,13 +598,13 @@ let printHTML = `
             let rowReturned = 0;
             let rowExcused = 0;
             let missingDetails = [];
-            
+
             noticeNames.forEach(nn => {
                 stats.total++;
                 const record = db.records.find(r => r.studentId === parseInt(sId) && r.taskId === tid && (r.noticeName || "") === nn);
-                
+
                 let isMissing = true;
-                
+
                 if (record) {
                     const manual = (record.manualStatus || '').toString().trim();
                     const rawTs = (record.timestamp || record.fullTimestamp || '').toString().trim();
@@ -211,7 +614,6 @@ let printHTML = `
                                       (manual !== 'ontime' && manual !== '已交' && (rawTs.includes('[遲交]') || record.isLate === true));
 
                     if (isMakeUp) {
-                        // 請假補交視為準時繳交
                         rowSubmitted++;
                         stats.submitted++;
                         isMissing = false;
@@ -249,85 +651,96 @@ let printHTML = `
                     rowMissing++;
                     stats.missing++;
                 }
-                
+
                 if (isMissing) {
                     missingDetails.push(nn || '無範圍');
                 }
             });
-            
+
             const effectiveRowTotal = Math.max(0, rowTotal - rowExcused);
             const onTimeRateNum = effectiveRowTotal > 0 ? Math.round((rowSubmitted / effectiveRowTotal) * 100) : null;
             const lateRateNum = effectiveRowTotal > 0 ? Math.round((rowLate / effectiveRowTotal) * 100) : null;
             const submitRateNum = effectiveRowTotal > 0 ? Math.round(((rowSubmitted + rowLate) / effectiveRowTotal) * 100) : null;
 
+            if (effectiveRowTotal >= 2 && onTimeRateNum === 100 && rowMissing === 0) {
+                perfectItems.push(`${t.subject} ${t.name}`);
+            }
+
+            const onTimePillClass = onTimeRateNum === null ? 'pill-neutral' : (onTimeRateNum >= 85 ? 'pill-green' : (onTimeRateNum >= 65 ? 'pill-amber' : 'pill-rose'));
+            const latePillClass = (lateRateNum !== null && lateRateNum > 0) ? 'pill-amber' : 'pill-neutral';
+
             const onTimeRateText = onTimeRateNum !== null ? `${onTimeRateNum}%` : '-';
             const lateRateText = lateRateNum !== null ? `${lateRateNum}%` : '-';
             const submitRateText = submitRateNum !== null ? `${submitRateNum}%` : '-';
 
-            const onTimeRateColor = onTimeRateNum === null ? '#64748b' : (onTimeRateNum >= 80 ? '#15803d' : (onTimeRateNum >= 60 ? '#b45309' : '#b91c1c'));
-            const lateRateColor = (lateRateNum !== null && lateRateNum > 0) ? '#d97706' : '#64748b';
-            
-            const missingText = missingDetails.length > 0 ? missingDetails.join(', ') : '-';
-            
+            const missingCellHtml = missingDetails.length > 0
+                ? `<span class="missing-detail-text">${missingDetails.map(escapeReportHtml).join('、')}</span>`
+                : (isWarmStyle ? `<span class="all-done-tag">✨ 全部完成</span>` : `<span style="color:#a8a29e;">-</span>`);
+
             tableRows += `
                 <tr>
-                    <td class="text-center nowrap">${idx + 1}</td>
-                    <td>${t.subject} - ${t.name}</td>
-                    <td class="text-center nowrap">${rowTotal}</td>
-                    <td class="text-center nowrap" style="color: #15803d; font-weight: bold;">${rowSubmitted}</td>
-                    <td class="text-center nowrap" style="color: ${rowLate > 0 ? '#d97706' : '#64748b'}; font-weight: ${rowLate > 0 ? 'bold' : 'normal'};">${rowLate}</td>
-                    <td class="text-center nowrap" style="color: ${rowMissing > 0 ? '#b91c1c' : '#64748b'}; font-weight: ${rowMissing > 0 ? 'bold' : 'normal'};">${rowMissing}</td>
-                    <td class="text-center nowrap" style="color: ${onTimeRateColor}; font-weight: bold;">${onTimeRateText}</td>
-                    <td class="text-center nowrap" style="color: ${lateRateColor}; font-weight: ${lateRateNum > 0 ? 'bold' : 'normal'};">${lateRateText}</td>
-                    <td class="text-center nowrap" style="font-weight: bold;">${submitRateText}</td>
-                    <td style="color: #dc2626; font-size: 9.5pt;">${missingText}</td>
+                    <td class="text-center nowrap" style="color:#78716c;">${idx + 1}</td>
+                    <td style="font-weight:600; color:#1c1917;">${escapeReportHtml(t.subject)} · ${escapeReportHtml(t.name)}</td>
+                    <td class="text-center nowrap">${effectiveRowTotal}</td>
+                    <td class="text-center nowrap" style="color:#15803d; font-weight:700;">${rowSubmitted}</td>
+                    <td class="text-center nowrap" style="color:${rowLate > 0 ? '#b45309' : '#a8a29e'}; font-weight:${rowLate > 0 ? '700' : '400'};">${rowLate}</td>
+                    <td class="text-center nowrap" style="color:${rowMissing > 0 ? '#be123c' : '#a8a29e'}; font-weight:${rowMissing > 0 ? '700' : '400'};">${rowMissing}</td>
+                    <td class="text-center nowrap"><span class="rate-pill ${onTimePillClass}">${onTimeRateText}</span></td>
+                    <td class="text-center nowrap"><span class="rate-pill ${latePillClass}">${lateRateText}</span></td>
+                    <td class="text-center nowrap" style="font-weight:700; color:#334155;">${submitRateText}</td>
+                    <td>${missingCellHtml}</td>
                 </tr>
             `;
         });
 
-
         // 取得所有作業的請假紀錄
-        const leaves = {};
+        const leavesMap = {};
         const allStudentRecords = db.records.filter(r => r.studentId === parseInt(sId));
-        
+
         allStudentRecords.forEach(r => {
             if (window.isLeaveStatus && window.isLeaveStatus(r.manualStatus)) {
                 const lName = window.getLeaveName(r.manualStatus);
-                if (!leaves[lName]) leaves[lName] = [];
-                
+                if (lName && (lName.includes('請假補交') || lName.includes('請假補繳交'))) return;
+                if (!leavesMap[lName]) leavesMap[lName] = [];
+
                 const taskDef = db.tasks.find(t => t.id === r.taskId);
                 const taskDisplay = taskDef ? (r.noticeName ? `${taskDef.name}(${r.noticeName})` : taskDef.name) : '未知作業';
-                leaves[lName].push(taskDisplay);
+                leavesMap[lName].push(taskDisplay);
             }
         });
-        
+
         let leaveRowsHTML = '';
-        if (Object.keys(leaves).length > 0) {
+        if (Object.keys(leavesMap).length > 0) {
             let leaveDetails = [];
-            for (const [lName, tasksList] of Object.entries(leaves)) {
+            for (const [lName, tasksList] of Object.entries(leavesMap)) {
                 leaveDetails.push(`
                     <tr>
-                        <td class="text-center font-bold text-blue-700">${lName}</td>
-                        <td class="text-center font-bold">${tasksList.length}</td>
-                        <td class="text-left text-gray-700">${tasksList.join(', ')}</td>
+                        <td class="text-center nowrap" style="font-weight:700; color:#1d4ed8;">${escapeReportHtml(lName)}</td>
+                        <td class="text-center nowrap" style="font-weight:700;">${tasksList.length}</td>
+                        <td class="text-left" style="color:#44403c;">${tasksList.map(escapeReportHtml).join('、')}</td>
                     </tr>
                 `);
             }
-            
+
             leaveRowsHTML = `
-                <h2 style="font-size: 14pt; color: #1e3a8a; margin-top: 30px; margin-bottom: 10px; border-bottom: 2px solid #cbd5e1; padding-bottom: 5px; text-align: left;">請假與特殊狀態紀錄 <span style="font-size: 10pt; color: #64748b; font-weight: normal; margin-left: 10px;">(包含所有科目)</span></h2>
-                <table style="text-align: center; margin-bottom: 10px; width: 100%; border-collapse: collapse;">
-                    <thead>
-                        <tr style="border-bottom: 1px solid #ccc; background: #f8fafc;">
-                            <th style="width: 20%; padding: 8px;" class="text-center">類別</th>
-                            <th style="width: 20%; padding: 8px;" class="text-center">次數</th>
-                            <th class="text-left" style="padding: 8px;">作業明細</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${leaveDetails.join('')}
-                    </tbody>
-                </table>
+                <div class="section-title">
+                    <span>📌 請假與免交紀錄</span>
+                    <span class="section-sub">（請假不計入準時率分母，請假補交視同準時繳交）</span>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 18%;" class="text-center">類別</th>
+                                <th style="width: 12%;" class="text-center">次數</th>
+                                <th class="text-left">作業明細</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${leaveDetails.join('')}
+                        </tbody>
+                    </table>
+                </div>
             `;
         }
 
@@ -337,64 +750,129 @@ let printHTML = `
         const totalSubmitRate = effectiveStatsTotal > 0 ? Math.round(((stats.submitted + stats.late) / effectiveStatsTotal) * 100) : 0;
         const totalMissingRate = effectiveStatsTotal > 0 ? Math.round((stats.missing / effectiveStatsTotal) * 100) : 0;
 
+        const encouragement = buildPositiveEncouragement(
+            student.name,
+            totalOnTimeRate,
+            totalLateRate,
+            totalSubmitRate,
+            stats.missing,
+            perfectItems
+        );
+
+        const headerBlock = isWarmStyle
+            ? `
+                <div class="notice-header">
+                    <div class="header-top">
+                        <span class="eyebrow">🌿 親師共育 ‧ 學習成長通知</span>
+                        <span class="class-meta">${escapeReportHtml(classHeaderText)}</span>
+                    </div>
+                    <div class="notice-title">${escapeReportHtml(reportTitle)}</div>
+                    <div class="student-greeting">
+                        <div>親愛的 <span class="student-name-pill">${escapeReportHtml(student.id)}號 ${escapeReportHtml(student.name)}</span> 家長，您好：</div>
+                        <div class="date-pill">統計日期：${generatedTimeStr}</div>
+                    </div>
+                </div>
+            `
+            : `
+                <div class="notice-header compact">
+                    <div class="header-top">
+                        <span class="class-meta">${escapeReportHtml(classHeaderText)}</span>
+                        <span class="date-pill">統計日期：${generatedTimeStr}</span>
+                    </div>
+                    <div class="notice-title" style="margin-bottom: 4px;">${escapeReportHtml(reportTitle)}</div>
+                    <div style="font-size:11pt; font-weight:700; color:#334155;">學生：${escapeReportHtml(student.id)}號 ${escapeReportHtml(student.name)}</div>
+                </div>
+            `;
+
+        const kpiBlock = `
+            <div class="kpi-grid">
+                <div class="kpi-card ontime">
+                    <div class="kpi-label">準時繳交率</div>
+                    <div class="kpi-value" style="color:#15803d;">${totalOnTimeRate}%</div>
+                    <div class="kpi-sub">準時完成 ${stats.submitted} / ${effectiveStatsTotal} 項</div>
+                    <div class="progress-track"><div class="progress-fill" style="width:${totalOnTimeRate}%; background:#16a34a;"></div></div>
+                </div>
+                <div class="kpi-card late">
+                    <div class="kpi-label">遲交率</div>
+                    <div class="kpi-value" style="color:${totalLateRate > 0 ? '#b45309' : '#78716c'};">${totalLateRate}%</div>
+                    <div class="kpi-sub">稍晚繳交 ${stats.late} 次</div>
+                    <div class="progress-track"><div class="progress-fill" style="width:${totalLateRate}%; background:#d97706;"></div></div>
+                </div>
+                <div class="kpi-card submit">
+                    <div class="kpi-label">總繳交率</div>
+                    <div class="kpi-value" style="color:#1d4ed8;">${totalSubmitRate}%</div>
+                    <div class="kpi-sub">累計繳交 ${stats.submitted + stats.late} 項${stats.excused > 0 ? ` · 請假${stats.excused}` : ''}</div>
+                    <div class="progress-track"><div class="progress-fill" style="width:${totalSubmitRate}%; background:#2563eb;"></div></div>
+                </div>
+                <div class="kpi-card ${stats.missing === 0 ? 'perfect' : 'missing'}">
+                    <div class="kpi-label">${isWarmStyle ? '待補交項目' : '缺交 / 沒帶'}</div>
+                    <div class="kpi-value" style="color:${stats.missing === 0 ? '#15803d' : '#be123c'};">${stats.missing === 0 ? '0 項' : `${stats.missing} 項`}</div>
+                    <div class="kpi-sub">${stats.missing === 0 ? '🎉 全數完成好棒！' : `占比 ${totalMissingRate}%${stats.returned > 0 ? ` · 退回${stats.returned}` : ''}`}</div>
+                    <div class="progress-track"><div class="progress-fill" style="width:${stats.missing === 0 ? 100 : totalMissingRate}%; background:${stats.missing === 0 ? '#10b981' : '#e11d48'};"></div></div>
+                </div>
+            </div>
+        `;
+
+        const encourageBlock = isWarmStyle
+            ? `
+                <div class="encourage-card tone-${encouragement.tone}">
+                    <div class="encourage-head">
+                        <span class="encourage-badge">${encouragement.badge}</span>
+                        <span class="encourage-title">給家長與孩子的暖心回饋</span>
+                    </div>
+                    <p class="encourage-body">${encouragement.text}</p>
+                    ${customTeacherNote ? `<div class="teacher-custom-note"><strong>✍️ 老師的話：</strong>${escapeReportHtml(customTeacherNote)}</div>` : ''}
+                </div>
+            `
+            : '';
+
+        const signatureBlock = (isWarmStyle && includeSignature)
+            ? `
+                <div class="signature-box">
+                    <div class="sig-title">💌 家長簽閱與給孩子的鼓勵小語</div>
+                    <div class="sig-feedback-line">給孩子的肯定或想告訴老師的話：</div>
+                    <div class="sig-row">
+                        <div class="sig-field"><span>家長簽名：</span><span class="sig-line"></span></div>
+                        <div class="sig-field" style="max-width: 180px;"><span>簽閱日期：</span><span class="sig-line"></span></div>
+                    </div>
+                </div>
+            `
+            : '';
+
         printHTML += `
             <div class="page">
-                <h1>個人繳交狀況報表</h1>
-                <div class="header-info">
-                    <span>${(db.classInfo && db.classInfo.schoolName) || ""} ${(db.classInfo && db.classInfo.academicYear) ? db.classInfo.academicYear + "學年" : ""} ${(db.classInfo && db.classInfo.semester) || ""} ${(db.classInfo && db.classInfo.className) || ""}</span>
-                    <span>姓名：${student.id} ${student.name}</span>
+                ${headerBlock}
+                ${kpiBlock}
+                ${encourageBlock}
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th class="text-center">項次</th>
+                                <th class="text-left">作業項目</th>
+                                <th class="text-center">應交</th>
+                                <th class="text-center">準時</th>
+                                <th class="text-center">遲交</th>
+                                <th class="text-center">${isWarmStyle ? '待補交' : '缺交'}</th>
+                                <th class="text-center">準時繳交率</th>
+                                <th class="text-center">遲交率</th>
+                                <th class="text-center">總繳交率</th>
+                                <th class="text-left">${isWarmStyle ? '待補交明細' : '缺交/沒帶明細'}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${tableRows}
+                        </tbody>
+                    </table>
                 </div>
-                
-                <table style="text-align: center;">
-                    <thead>
-                        <tr>
-                            <th class="text-center">項次</th>
-                            <th class="text-center">作業項目</th>
-                            <th class="text-center">應交</th>
-                            <th class="text-center">準時</th>
-                            <th class="text-center">遲交</th>
-                            <th class="text-center">缺交/沒帶</th>
-                            <th class="text-center">準時繳交率</th>
-                            <th class="text-center">遲交率</th>
-                            <th class="text-center">總繳交率</th>
-                            <th class="text-left">缺交/沒帶明細</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${tableRows}
-                    </tbody>
-                </table>
-                
-                <div class="summary-box">
-                    <div class="summary-item">
-                        <span class="summary-label">應交總計</span>
-                        <span class="summary-val">${effectiveStatsTotal}${stats.excused > 0 ? ` <span class="summary-sub">(請假${stats.excused})</span>` : ''}</span>
-                    </div>
-                    <div class="summary-item">
-                        <span class="summary-label">準時繳交率</span>
-                        <span class="summary-val val-ontime">${totalOnTimeRate}% <span class="summary-sub">(${stats.submitted}次)</span></span>
-                    </div>
-                    <div class="summary-item">
-                        <span class="summary-label">遲交率</span>
-                        <span class="summary-val val-late">${totalLateRate}% <span class="summary-sub">(${stats.late}次)</span></span>
-                    </div>
-                    <div class="summary-item">
-                        <span class="summary-label">總繳交率</span>
-                        <span class="summary-val val-submit">${totalSubmitRate}% <span class="summary-sub">(${stats.submitted + stats.late}次)</span></span>
-                    </div>
-                    <div class="summary-item">
-                        <span class="summary-label">缺交 / 沒帶</span>
-                        <span class="summary-val val-missing">${stats.missing} <span class="summary-sub">(${totalMissingRate}%)</span></span>
-                    </div>
-                    ${stats.returned > 0 ? `<div class="summary-item">
-                        <span class="summary-label">退回未補</span>
-                        <span class="summary-val" style="color: #b45309;">${stats.returned}</span>
-                    </div>` : ''}
-                </div>
-                
+
                 ${leaveRowsHTML}
+                ${signatureBlock}
+
                 <div class="footer">
-                    報表產出時間：${new Date().toLocaleString('zh-TW')}
+                    <span>※ 請假補交皆視為準時繳交；請假免交項目不計入比率分母。</span>
+                    <span>產出時間：${new Date().toLocaleString('zh-TW')}</span>
                 </div>
             </div>
         `;
@@ -409,12 +887,12 @@ let printHTML = `
     const container = document.getElementById('report-preview-container');
     const iframe = document.getElementById('report-preview-iframe');
     const btn = document.getElementById('btn-print-report');
-    
-    if(container && iframe && btn) {
+
+    if (container && iframe && btn) {
         container.classList.remove('hidden');
         btn.classList.remove('hidden');
-        
         iframe.srcdoc = printHTML;
+        container.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 }
 
@@ -425,4 +903,3 @@ function printReportIframe() {
         iframe.contentWindow.print();
     }
 }
-
