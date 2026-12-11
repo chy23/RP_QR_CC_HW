@@ -477,7 +477,7 @@ function generateReport() {
                     line-height: 1.4;
                 }
 
-                /* Leave section */
+                /* Leave & Remarks section */
                 .section-title {
                     font-size: 10.5pt;
                     font-weight: 700;
@@ -491,6 +491,64 @@ function generateReport() {
                     font-size: 8.5pt;
                     font-weight: 400;
                     color: #78716c;
+                }
+                .remarks-card {
+                    border: 1px solid #fde68a;
+                    border-left: 4px solid #d97706;
+                    border-radius: 11px;
+                    background: #fffbeb;
+                    padding: 10px 14px;
+                    margin-bottom: 14px;
+                }
+                .remarks-header {
+                    display: flex;
+                    align-items: baseline;
+                    gap: 8px;
+                    margin-bottom: 5px;
+                }
+                .remarks-title {
+                    font-size: 10pt;
+                    font-weight: 800;
+                    color: #92400e;
+                }
+                .remarks-sub {
+                    font-size: 8.3pt;
+                    color: #a16207;
+                }
+                .remarks-intro {
+                    font-size: 9pt;
+                    color: #44403c;
+                    margin: 0 0 6px 0;
+                    line-height: 1.5;
+                }
+                .remarks-list {
+                    margin: 0;
+                    padding-left: 18px;
+                    font-size: 9pt;
+                    color: #292524;
+                    line-height: 1.6;
+                    font-variant-numeric: tabular-nums;
+                }
+                .remarks-list li {
+                    margin-bottom: 3px;
+                }
+                .remarks-list li:last-child {
+                    margin-bottom: 0;
+                }
+                .remark-task-name {
+                    font-weight: 700;
+                    color: #1c1917;
+                }
+                .remark-duration-pill {
+                    display: inline-block;
+                    background: #fef3c7;
+                    border: 1px solid #fcd34d;
+                    color: #92400e;
+                    font-weight: 700;
+                    font-size: 8.2pt;
+                    padding: 0px 6px;
+                    border-radius: 999px;
+                    margin-left: 4px;
                 }
 
                 /* Parent Signature & Feedback Box */
@@ -568,6 +626,102 @@ function generateReport() {
         <body>
     `;
 
+    function formatReportDateYMD(d) {
+        if (!d || isNaN(d.getTime())) return '';
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}/${m}/${day}`;
+    }
+
+    function formatReportDateTime(d, hasTime) {
+        if (!d || isNaN(d.getTime())) return '';
+        const base = formatReportDateYMD(d);
+        if (!hasTime) return base;
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        return `${base} ${hh}:${mm}`;
+    }
+
+    function parseDueEndDateForReport(tid, nn, record, fallbackYear) {
+        const parseEnd = (val) => {
+            if (!val) return null;
+            if (typeof window.parseDateToEndOfDay === 'function') {
+                return window.parseDateToEndOfDay(val, fallbackYear);
+            }
+            const m = String(val).trim().match(/^(20\d{2})[-\/](\d{1,2})[-\/](\d{1,2})/);
+            if (m) return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10), 23, 59, 59, 999);
+            return null;
+        };
+
+        // 1. 優先讀取紀錄本身或 db.ranges 記載的應交日期
+        if (record && (record.dueDate || record.date || record.sessionDate)) {
+            const d = parseEnd(record.dueDate || record.date || record.sessionDate);
+            if (d) return d;
+        }
+        if (Array.isArray(db.ranges)) {
+            const rg = db.ranges.find(x => x.taskId === tid && (x.noticeName || '') === (nn || ''));
+            if (rg && (rg.date || rg.dueDate)) {
+                const d = parseEnd(rg.date || rg.dueDate);
+                if (d) return d;
+            }
+        }
+        // 2. 若範圍名稱本身為日期 (例如聯絡簿 2026/11/03)
+        if (nn) {
+            const d = parseEnd(nn);
+            if (d) return d;
+        }
+        // 3. 備援：取全班同項作業最早準時打卡日作為應交日
+        const sessionRecs = (db.records || []).filter(r => r.taskId === tid && (r.noticeName || '') === (nn || ''));
+        let earliest = null;
+        sessionRecs.forEach(sr => {
+            const ts = (sr.fullTimestamp || sr.timestamp || '').toString();
+            if (!ts || ts.includes('[遲交]') || sr.manualStatus === 'late' || sr.manualStatus === '遲交') return;
+            const parsed = (typeof window.parseScanDateTime === 'function') ? window.parseScanDateTime(ts) : null;
+            if (parsed && !isNaN(parsed.getTime())) {
+                if (!earliest || parsed.getTime() < earliest.getTime()) earliest = parsed;
+            }
+        });
+        if (earliest) {
+            return new Date(earliest.getFullYear(), earliest.getMonth(), earliest.getDate(), 23, 59, 59, 999);
+        }
+        return null;
+    }
+
+    function parseScanDateForReport(record, dueDateObj) {
+        if (!record) return { date: null, hasTime: false };
+        const rawTs = (record.fullTimestamp || record.timestamp || '').toString().trim();
+        if (!rawTs) return { date: null, hasTime: false };
+        const hasTime = /\d{1,2}:\d{2}/.test(rawTs);
+        let parsed = null;
+        if (typeof window.parseScanDateTime === 'function') {
+            parsed = window.parseScanDateTime(rawTs);
+        } else {
+            const d = new Date(rawTs.replace(/\[遲交\]|\[已繳交\]|遲交/g, '').trim());
+            if (!isNaN(d.getTime())) parsed = d;
+        }
+        if (!parsed || isNaN(parsed.getTime())) return { date: null, hasTime: false };
+        // 若時間字串無年份（如 11/6 08:15），對齊應交日年份並處理跨年
+        const hasExplicitYear = /20\d{2}/.test(rawTs);
+        if (!hasExplicitYear && dueDateObj) {
+            parsed.setFullYear(dueDateObj.getFullYear());
+            if (parsed.getTime() < dueDateObj.getTime() - 180 * 86400000) {
+                parsed.setFullYear(dueDateObj.getFullYear() + 1);
+            }
+        }
+        return { date: parsed, hasTime: hasTime };
+    }
+
+    function formatLateDuration(delayMs, hasTime) {
+        const totalHours = Math.floor(delayMs / 3600000);
+        const days = Math.floor(totalHours / 24);
+        const hours = totalHours % 24;
+        if (!hasTime || hours === 0) {
+            return `遲交 ${days} 天`;
+        }
+        return `遲交 ${days} 天 ${hours} 小時`;
+    }
+
     selectedStudentIds.forEach(sId => {
         const student = db.students.find(s => s.id === parseInt(sId));
         if (!student) return;
@@ -575,6 +729,7 @@ function generateReport() {
         let stats = { total: 0, submitted: 0, missing: 0, returned: 0, excused: 0, late: 0 };
         let tableRows = '';
         let perfectItems = [];
+        let overTwoDaysLateRecords = [];
 
         selectedTaskVals.forEach((tid, idx) => {
             const t = db.tasks.find(x => x.id === tid);
@@ -642,6 +797,25 @@ function generateReport() {
                         rowLate++;
                         stats.late++;
                         isMissing = false;
+
+                        // 檢查是否遲交超過 2 天（逾應交日 23:59 超過 48 小時）
+                        const scanPre = parseScanDateForReport(record, null);
+                        const dueEnd = parseDueEndDateForReport(tid, nn, record, scanPre.date ? scanPre.date.getFullYear() : undefined);
+                        const scanInfo = parseScanDateForReport(record, dueEnd);
+                        if (dueEnd && scanInfo.date) {
+                            const delayMs = scanInfo.date.getTime() - dueEnd.getTime();
+                            if (delayMs > 2 * 24 * 60 * 60 * 1000) {
+                                overTwoDaysLateRecords.push({
+                                    subject: t.subject,
+                                    taskName: t.name,
+                                    noticeName: nn,
+                                    dueStr: formatReportDateYMD(dueEnd),
+                                    scanStr: formatReportDateTime(scanInfo.date, scanInfo.hasTime),
+                                    durationText: formatLateDuration(delayMs, scanInfo.hasTime),
+                                    dueTs: dueEnd.getTime()
+                                });
+                            }
+                        }
                     } else {
                         rowSubmitted++;
                         stats.submitted++;
@@ -839,6 +1013,38 @@ function generateReport() {
             `
             : '';
 
+        let remarksBlock = '';
+        if (overTwoDaysLateRecords.length > 0) {
+            overTwoDaysLateRecords.sort((a, b) => a.dueTs - b.dueTs);
+            const remarksItemsHtml = overTwoDaysLateRecords.map(item => {
+                const fullTaskTitle = `${escapeReportHtml(item.subject)} · ${escapeReportHtml(item.taskName)}${item.noticeName ? `（${escapeReportHtml(item.noticeName)}）` : ''}`;
+                return `
+                    <li>
+                        <span class="remark-task-name">${fullTaskTitle}</span>：
+                        遲交時段 ${escapeReportHtml(item.dueStr)}（應交）➔ ${escapeReportHtml(item.scanStr)}（實交）
+                        <span class="remark-duration-pill">${escapeReportHtml(item.durationText)}</span>
+                    </li>
+                `;
+            }).join('');
+
+            const remarksIntroText = isWarmStyle
+                ? `本階段共有 <strong>${overTwoDaysLateRecords.length}</strong> 項作業遲交超過 2 天，特此列出明細，邀請家長與孩子一起溫柔檢視課後時間安排，逐步建立如期完成的好習慣：`
+                : `本階段遲交超過 2 天之作業紀錄（共 ${overTwoDaysLateRecords.length} 項）：`;
+
+            remarksBlock = `
+                <div class="remarks-card">
+                    <div class="remarks-header">
+                        <span class="remarks-title">📝 備註</span>
+                        <span class="remarks-sub">（作業遲交超過 2 天紀錄）</span>
+                    </div>
+                    <p class="remarks-intro">${remarksIntroText}</p>
+                    <ul class="remarks-list">
+                        ${remarksItemsHtml}
+                    </ul>
+                </div>
+            `;
+        }
+
         printHTML += `
             <div class="page">
                 ${headerBlock}
@@ -867,6 +1073,7 @@ function generateReport() {
                     </table>
                 </div>
 
+                ${remarksBlock}
                 ${leaveRowsHTML}
                 ${signatureBlock}
 
