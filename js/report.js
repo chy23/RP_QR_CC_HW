@@ -1082,9 +1082,10 @@ function generateReport() {
                     <div class="remarks-header">
                         <span class="remarks-title">📝 備註</span>
                         <span class="remarks-sub">（作業遲交超過 2 天紀錄）</span>
+                        <span class="edit-hint-tag">✏️ 可直接點擊修改文字（列印時隱藏）</span>
                     </div>
-                    <p class="remarks-intro">${remarksIntroText}</p>
-                    <ul class="remarks-list">
+                    <p class="remarks-intro editable-field" contenteditable="true">${remarksIntroText}</p>
+                    <ul class="remarks-list editable-field" contenteditable="true">
                         ${remarksItemsHtml}
                     </ul>
                 </div>
