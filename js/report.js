@@ -123,10 +123,14 @@ let printHTML = `
                 .page:last-child { page-break-after: auto; }
                 h1 { text-align: center; color: #1e3a8a; border-bottom: 2px solid #1e3a8a; padding-bottom: 10px; margin-bottom: 20px; }
                 .header-info { display: flex; justify-content: space-between; font-size: 14pt; font-weight: bold; margin-bottom: 20px; }
-                table { width: 100%; border-collapse: collapse; margin-bottom: 30px; font-size: 12pt; }
-                th, td { border: 1px solid #cbd5e1; padding: 10px; text-align: left; }
-                th { background-color: #f1f5f9; font-weight: bold; color: #334155; }
+                table { width: 100%; border-collapse: collapse; margin-bottom: 24px; font-size: 10.5pt; }
+                th, td { border: 1px solid #cbd5e1; padding: 7px 6px; text-align: left; }
+                th { background-color: #f1f5f9; font-weight: bold; color: #334155; white-space: nowrap; }
+                .text-center { text-align: center; }
+                .text-left { text-align: left; }
+                .nowrap { white-space: nowrap; }
                 .status-ok { color: #15803d; font-weight: bold; }
+                .status-late { color: #b45309; font-weight: bold; }
                 .status-missing { color: #b91c1c; font-weight: bold; }
                 .status-returned { color: #b45309; font-weight: bold; }
                 .status-excused { color: #475569; font-weight: bold; }
@@ -134,15 +138,21 @@ let printHTML = `
                 .summary-box { 
                     border: 2px solid #1e3a8a; 
                     border-radius: 8px; 
-                    padding: 15px; 
+                    padding: 14px 10px; 
                     background-color: #f8fafc;
                     display: flex;
+                    flex-wrap: wrap;
                     justify-content: space-around;
+                    gap: 10px;
                     text-align: center;
                 }
-                .summary-item { display: flex; flex-direction: column; }
-                .summary-label { font-size: 11pt; color: #64748b; margin-bottom: 5px; }
-                .summary-val { font-size: 20pt; font-weight: bold; color: #1e293b; }
+                .summary-item { display: flex; flex-direction: column; min-width: 90px; }
+                .summary-label { font-size: 10pt; color: #64748b; margin-bottom: 4px; }
+                .summary-val { font-size: 16pt; font-weight: bold; color: #1e293b; }
+                .summary-sub { font-size: 10pt; color: #64748b; font-weight: normal; }
+                .val-ontime { color: #15803d; }
+                .val-late { color: #d97706; }
+                .val-submit { color: #1d4ed8; }
                 .val-missing { color: #b91c1c; }
                 
                 .footer { position: absolute; bottom: 0; width: 100%; text-align: center; font-size: 10pt; color: #94a3b8; }
@@ -193,29 +203,43 @@ let printHTML = `
                 let isMissing = true;
                 
                 if (record) {
-                    const manual = record.manualStatus;
-                    const leaves = ["事假", "病假", "公假", "喪假", "曠課", "遲到", "其他", "免交", "請假"];
-                    
-                    if (!manual || manual === '已交' || manual === 'ontime') {
+                    const manual = (record.manualStatus || '').toString().trim();
+                    const rawTs = (record.timestamp || record.fullTimestamp || '').toString().trim();
+                    const leaves = ["事假", "病假", "公假", "喪假", "曠課", "遲到", "其他", "其他假別", "免交", "請假"];
+                    const isMakeUp = manual.includes('請假補交') || manual.includes('請假補繳交') || rawTs.includes('請假補交') || rawTs.includes('請假補繳交');
+                    const isRecLate = (manual === '遲交' || manual === 'late') ||
+                                      (manual !== 'ontime' && manual !== '已交' && (rawTs.includes('[遲交]') || record.isLate === true));
+
+                    if (isMakeUp) {
+                        // 請假補交視為準時繳交
                         rowSubmitted++;
                         stats.submitted++;
-                        isMissing = false;
-                    } else if (manual === '遲交' || manual === 'late') {
-                        rowLate++;
-                        stats.late++;
                         isMissing = false;
                     } else if (manual === '退回') {
                         rowReturned++;
                         stats.returned++;
-                        // Not missing, but returned. Some might consider it missing, but we categorize it differently.
-                        isMissing = false; 
-                    } else if (leaves.includes(manual)) {
-                        rowExcused++;
-                        stats.excused++;
                         isMissing = false;
-                    } else if (manual === '缺交' || manual === '未交' || manual === 'missing') {
+                    } else if (leaves.includes(manual) || (window.isLeaveStatus && window.isLeaveStatus(manual))) {
+                        const lName = (window.getLeaveName && window.getLeaveName(manual)) || manual;
+                        if (lName === '遲到') {
+                            rowSubmitted++;
+                            stats.submitted++;
+                            isMissing = false;
+                        } else if (lName === '曠課') {
+                            rowMissing++;
+                            stats.missing++;
+                        } else {
+                            rowExcused++;
+                            stats.excused++;
+                            isMissing = false;
+                        }
+                    } else if (manual === '缺交' || manual === '未交' || manual === '沒帶' || manual === 'missing') {
                         rowMissing++;
                         stats.missing++;
+                    } else if (isRecLate) {
+                        rowLate++;
+                        stats.late++;
+                        isMissing = false;
                     } else {
                         rowSubmitted++;
                         stats.submitted++;
@@ -231,21 +255,32 @@ let printHTML = `
                 }
             });
             
-            const submitRate = rowTotal > 0 ? Math.round(((rowSubmitted + rowLate) / rowTotal) * 100) : 0;
-            const missingRate = rowTotal > 0 ? Math.round((rowMissing / rowTotal) * 100) : 0;
+            const effectiveRowTotal = Math.max(0, rowTotal - rowExcused);
+            const onTimeRateNum = effectiveRowTotal > 0 ? Math.round((rowSubmitted / effectiveRowTotal) * 100) : null;
+            const lateRateNum = effectiveRowTotal > 0 ? Math.round((rowLate / effectiveRowTotal) * 100) : null;
+            const submitRateNum = effectiveRowTotal > 0 ? Math.round(((rowSubmitted + rowLate) / effectiveRowTotal) * 100) : null;
+
+            const onTimeRateText = onTimeRateNum !== null ? `${onTimeRateNum}%` : '-';
+            const lateRateText = lateRateNum !== null ? `${lateRateNum}%` : '-';
+            const submitRateText = submitRateNum !== null ? `${submitRateNum}%` : '-';
+
+            const onTimeRateColor = onTimeRateNum === null ? '#64748b' : (onTimeRateNum >= 80 ? '#15803d' : (onTimeRateNum >= 60 ? '#b45309' : '#b91c1c'));
+            const lateRateColor = (lateRateNum !== null && lateRateNum > 0) ? '#d97706' : '#64748b';
             
             const missingText = missingDetails.length > 0 ? missingDetails.join(', ') : '-';
             
             tableRows += `
                 <tr>
-                    <td class="text-center">${idx + 1}</td>
+                    <td class="text-center nowrap">${idx + 1}</td>
                     <td>${t.subject} - ${t.name}</td>
-                    <td class="text-center">${rowTotal}</td>
-                    <td class="text-center text-green-700 font-bold">${rowSubmitted}</td>
-                    <td class="text-center text-yellow-600">${rowLate}</td>
-                    <td class="text-center text-red-700 font-bold">${rowMissing}</td>
-                    <td class="text-center font-bold">${submitRate}%</td>
-                    <td class="text-red-600 text-sm">${missingText}</td>
+                    <td class="text-center nowrap">${rowTotal}</td>
+                    <td class="text-center nowrap" style="color: #15803d; font-weight: bold;">${rowSubmitted}</td>
+                    <td class="text-center nowrap" style="color: ${rowLate > 0 ? '#d97706' : '#64748b'}; font-weight: ${rowLate > 0 ? 'bold' : 'normal'};">${rowLate}</td>
+                    <td class="text-center nowrap" style="color: ${rowMissing > 0 ? '#b91c1c' : '#64748b'}; font-weight: ${rowMissing > 0 ? 'bold' : 'normal'};">${rowMissing}</td>
+                    <td class="text-center nowrap" style="color: ${onTimeRateColor}; font-weight: bold;">${onTimeRateText}</td>
+                    <td class="text-center nowrap" style="color: ${lateRateColor}; font-weight: ${lateRateNum > 0 ? 'bold' : 'normal'};">${lateRateText}</td>
+                    <td class="text-center nowrap" style="font-weight: bold;">${submitRateText}</td>
+                    <td style="color: #dc2626; font-size: 9.5pt;">${missingText}</td>
                 </tr>
             `;
         });
@@ -296,6 +331,12 @@ let printHTML = `
             `;
         }
 
+        const effectiveStatsTotal = Math.max(0, stats.total - stats.excused);
+        const totalOnTimeRate = effectiveStatsTotal > 0 ? Math.round((stats.submitted / effectiveStatsTotal) * 100) : 0;
+        const totalLateRate = effectiveStatsTotal > 0 ? Math.round((stats.late / effectiveStatsTotal) * 100) : 0;
+        const totalSubmitRate = effectiveStatsTotal > 0 ? Math.round(((stats.submitted + stats.late) / effectiveStatsTotal) * 100) : 0;
+        const totalMissingRate = effectiveStatsTotal > 0 ? Math.round((stats.missing / effectiveStatsTotal) * 100) : 0;
+
         printHTML += `
             <div class="page">
                 <h1>個人繳交狀況報表</h1>
@@ -310,10 +351,12 @@ let printHTML = `
                             <th class="text-center">項次</th>
                             <th class="text-center">作業項目</th>
                             <th class="text-center">應交</th>
-                            <th class="text-center">已交</th>
+                            <th class="text-center">準時</th>
                             <th class="text-center">遲交</th>
                             <th class="text-center">缺交/沒帶</th>
-                            <th class="text-center">繳交率</th>
+                            <th class="text-center">準時繳交率</th>
+                            <th class="text-center">遲交率</th>
+                            <th class="text-center">總繳交率</th>
                             <th class="text-left">缺交/沒帶明細</th>
                         </tr>
                     </thead>
@@ -324,25 +367,29 @@ let printHTML = `
                 
                 <div class="summary-box">
                     <div class="summary-item">
-                        <span class="summary-label">列入計算項目</span>
-                        <span class="summary-val">${stats.total}</span>
+                        <span class="summary-label">應交總計</span>
+                        <span class="summary-val">${effectiveStatsTotal}${stats.excused > 0 ? ` <span class="summary-sub">(請假${stats.excused})</span>` : ''}</span>
                     </div>
                     <div class="summary-item">
-                        <span class="summary-label">已交 / 遲交</span>
-                        <span class="summary-val" style="color: #15803d;">${stats.submitted + stats.late} <span style="font-size:12pt; color:#64748b;">(${stats.total>0 ? Math.round((stats.submitted+stats.late)/stats.total*100) : 0}%)</span></span>
+                        <span class="summary-label">準時繳交率</span>
+                        <span class="summary-val val-ontime">${totalOnTimeRate}% <span class="summary-sub">(${stats.submitted}次)</span></span>
                     </div>
                     <div class="summary-item">
-                        <span class="summary-label">退回未補</span>
-                        <span class="summary-val" style="color: #b45309;">${stats.returned}</span>
+                        <span class="summary-label">遲交率</span>
+                        <span class="summary-val val-late">${totalLateRate}% <span class="summary-sub">(${stats.late}次)</span></span>
                     </div>
                     <div class="summary-item">
-                        <span class="summary-label">請假 / 免交</span>
-                        <span class="summary-val">${stats.excused}</span>
+                        <span class="summary-label">總繳交率</span>
+                        <span class="summary-val val-submit">${totalSubmitRate}% <span class="summary-sub">(${stats.submitted + stats.late}次)</span></span>
                     </div>
                     <div class="summary-item">
                         <span class="summary-label">缺交 / 沒帶</span>
-                        <span class="summary-val val-missing">${stats.missing} <span style="font-size:12pt; color:#64748b;">(${stats.total>0 ? Math.round(stats.missing/stats.total*100) : 0}%)</span></span>
+                        <span class="summary-val val-missing">${stats.missing} <span class="summary-sub">(${totalMissingRate}%)</span></span>
                     </div>
+                    ${stats.returned > 0 ? `<div class="summary-item">
+                        <span class="summary-label">退回未補</span>
+                        <span class="summary-val" style="color: #b45309;">${stats.returned}</span>
+                    </div>` : ''}
                 </div>
                 
                 ${leaveRowsHTML}
