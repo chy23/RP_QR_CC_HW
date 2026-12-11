@@ -1729,6 +1729,49 @@
                 </div>
             </div>
 
+            <!-- 統計時間區段設定列 (全部 / 指定日期時段 / 勾選月份) -->
+            <div class="mb-6 bg-slate-50/80 border border-slate-200/90 rounded-2xl p-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm font-bold text-slate-800">📅 統計時間區段</span>
+                        <span id="report-period-summary-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-200/80 text-slate-700">全部期間</span>
+                    </div>
+                    <div class="inline-flex items-center gap-1 bg-slate-200/70 p-1 rounded-xl self-start sm:self-auto" role="group" aria-label="時間篩選模式">
+                        <button type="button" id="report-period-mode-all" onclick="setReportPeriodMode('all')" class="px-3 py-1 rounded-lg text-xs font-bold transition-all duration-100 active:scale-95 bg-white text-slate-900 shadow-xs cursor-pointer">全部期間</button>
+                        <button type="button" id="report-period-mode-range" onclick="setReportPeriodMode('range')" class="px-3 py-1 rounded-lg text-xs font-semibold transition-all duration-100 active:scale-95 text-slate-600 hover:text-slate-900 cursor-pointer">📆 日期時段</button>
+                        <button type="button" id="report-period-mode-months" onclick="setReportPeriodMode('months')" class="px-3 py-1 rounded-lg text-xs font-semibold transition-all duration-100 active:scale-95 text-slate-600 hover:text-slate-900 cursor-pointer">☑️ 勾選月份</button>
+                    </div>
+                </div>
+
+                <!-- 指定日期時段 -->
+                <div id="report-period-range-panel" class="hidden flex-wrap items-center gap-2.5 pt-2 border-t border-slate-200/80">
+                    <div class="flex items-center gap-2">
+                        <label for="report-date-start" class="text-xs font-bold text-slate-600 whitespace-nowrap">起始日期</label>
+                        <input type="date" id="report-date-start" onchange="onReportPeriodChanged()" class="border border-slate-300 bg-white rounded-xl px-3 py-1.5 text-sm text-slate-800 focus:ring-2 focus:ring-amber-400 outline-none">
+                    </div>
+                    <span class="text-slate-400 font-bold">～</span>
+                    <div class="flex items-center gap-2">
+                        <label for="report-date-end" class="text-xs font-bold text-slate-600 whitespace-nowrap">結束日期</label>
+                        <input type="date" id="report-date-end" onchange="onReportPeriodChanged()" class="border border-slate-300 bg-white rounded-xl px-3 py-1.5 text-sm text-slate-800 focus:ring-2 focus:ring-amber-400 outline-none">
+                    </div>
+                    <span class="text-xs text-slate-400">（留空一側代表不限起迄）</span>
+                </div>
+
+                <!-- 勾選月份 -->
+                <div id="report-period-months-panel" class="hidden pt-2 border-t border-slate-200/80">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="text-xs text-slate-500">請勾選要納入統計的月份（自動依現有作業紀錄列出）：</span>
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="selectAllReportMonths(true)" class="text-xs bg-blue-100 text-blue-700 font-semibold px-2 py-0.5 rounded-lg hover:bg-blue-200 transition-all duration-100 active:scale-95 cursor-pointer">全選月份</button>
+                            <button type="button" onclick="selectAllReportMonths(false)" class="text-xs bg-slate-200 text-slate-700 font-semibold px-2 py-0.5 rounded-lg hover:bg-slate-300 transition-all duration-100 active:scale-95 cursor-pointer">清除</button>
+                        </div>
+                    </div>
+                    <div id="report-months-container" class="flex flex-wrap gap-2">
+                        <!-- 動態產生月份核取方塊 -->
+                    </div>
+                </div>
+            </div>
+
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                 <!-- 學生選擇區 -->
                 <div class="border border-slate-200/90 rounded-2xl p-4 bg-slate-50/70">
@@ -2347,7 +2390,7 @@
     <script src="js/scanner.js?v=1792541300"></script>
     <script src="js/LineHubClient.js?v=1793260000"></script>
     <script src="js/export.js?v=1792641000"></script>
-    <script src="js/report.js?v=1796960000"></script>
+    <script src="js/report.js?v=1796962000"></script>
     <script src="js/reminders.js?v=1792304000"></script>
     <script src="js/main.js?v=1792304000"></script>
 
