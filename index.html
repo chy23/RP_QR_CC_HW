@@ -545,11 +545,42 @@
                 <button onclick="closeChangelogModal()" class="text-white hover:bg-white/20 w-8 h-8 flex items-center justify-center rounded-full text-2xl transition-colors active:scale-95 active:opacity-80">&times;</button>
             </div>
             <div class="p-6 overflow-y-auto space-y-6 text-sm text-gray-700">
+                <!-- Ver 3.6.0 (Apple 風格溫馨正向個人通知單升級版) -->
+                <div class="border-l-4 border-amber-500 pl-4 py-1 mb-4">
+                    <div class="flex items-center justify-between font-bold text-gray-900 text-base mb-1">
+                        <span class="text-amber-700">Ver. 3.6.0 (Apple 風格溫馨正向個人通知單與遲交明細備註版)</span>
+                        <span class="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-mono">2026/12/11 (最新發布)</span>
+                    </div>
+                    <ul class="list-disc list-inside space-y-1 text-gray-600">
+                        <li><strong>🌿 「7. 個人繳交狀況報表」Apple Design 溫馨正向通知單大重塑：</strong>
+                            <ul class="list-disc list-inside ml-4 mt-1 space-y-1 text-gray-500">
+                                <li><strong>雙風格自由切換：</strong>支援「🌿 溫馨正向通知單」與「📋 簡潔統計表」一鍵切換，搭配真實 A4 紙張陰影預覽、系統字體光學字距、等寬數字對齊（<code>tabular-nums</code>）與去垂直框線細線表格，列印與 PDF 匯出質感全面升級。</li>
+                                <li><strong>準時率、遲交率、總繳交率精準呈現：</strong>頂部新增 4 張成就摘要卡與明細欄位，統一呈現<strong>準時率</strong>、<strong>遲交率</strong>與<strong>總繳交率</strong>；數值精準至小數點後第一位（<code>100%</code> 與 <code>0%</code> 自動精簡不帶 <code>.0</code>），並維持「請假補交視同準時、請假免交不計入分母」且不在通知單印出請假明細。</li>
+                                <li><strong>🌟 正向鼓勵評語可勾選、可預覽直接點字修改：</strong>依據每位孩子表現自動產出正向成長評語與亮點科目肯定，並提供勾選開關與預覽畫面<strong>即時點字編輯</strong>（<code>contenteditable</code>），編輯後直接列印或另存 PDF 完整保留；並可自由勾選附加「💌 家長簽閱與鼓勵小語」欄。</li>
+                                <li><strong>📝 新增「備註」遲交超過 2 天紀錄：</strong>自動彙整遲交逾 48 小時之作業，明確記載作業項目與名稱、應交至實交之遲交時段及精確遲交時長（如 <code>遲交 2 天 8 小時</code>），協助親師溫柔檢視時間規劃。</li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Ver 3.5.2 (掃描前重整同步二合一與學生版安全鎖定) -->
+                <div class="border-l-4 border-indigo-600 pl-4 py-1 mb-4">
+                    <div class="flex items-center justify-between font-bold text-gray-900 text-base mb-1">
+                        <span class="text-indigo-700">Ver. 3.5.2 (掃描前重整同步二合一、學生版寫入鎖定與部署穩定化)</span>
+                        <span class="text-xs bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded font-mono">2026/12/01</span>
+                    </div>
+                    <ul class="list-disc list-inside space-y-1 text-gray-600">
+                        <li><strong>🔄 「1. 掃描與統計」重整與雲端同步二合一：</strong>合併升級為「重整網頁並同步雲端最新資料」，一鍵完成更新今日日期、同步最新名單／作業與拉取跨裝置紀錄，並確實等待同步完成才提示結果。</li>
+                        <li><strong>🔒 學生小幫手版 GAS／API 僅供寫入安全鎖定：</strong>移除主畫面連線卡片，集中於右上角「🔐 連線設定」彈窗採純寫入（密碼遮罩、不回填明碼、封鎖複製），另提供一鍵「🔄 更新雲端資料」按鈕；同步修復 <code>appConfig</code> 全域綁定與雙重本地持久化記憶。</li>
+                        <li><strong>🚀 GitHub Pages 雙 Job 部署架構升級：</strong>升級 Actions 至 Node 24 相容版本並分離 <code>build</code> 與 <code>deploy</code> Job，徹底消除 artifact 索引時間差導致的部署失敗問題。</li>
+                    </ul>
+                </div>
+
                 <!-- Ver 3.5.1 (跨裝置掃描自動偵測與學生版暗碼修復) -->
                 <div class="border-l-4 border-blue-600 pl-4 py-1 mb-4">
                     <div class="flex items-center justify-between font-bold text-gray-900 text-base mb-1">
                         <span class="text-blue-700">Ver. 3.5.1 (跨裝置掃描自動偵測警示與學生版暗碼支援)</span>
-                        <span class="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-mono">2026/11/30 (最新發布)</span>
+                        <span class="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-mono">2026/11/30</span>
                     </div>
                     <ul class="list-disc list-inside space-y-1 text-gray-600">
                         <li><strong>📱 掃描前跨裝置自動偵測與雲端同步警示：</strong>
@@ -956,7 +987,7 @@
             <div class="w-full text-center mt-1 md:mt-0">
                 <h1 class="text-2xl md:text-3xl font-bold text-slate-900 flex justify-center items-center gap-2 flex-wrap">
                     <svg class="w-7 h-7 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm14 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>
-                    <span>QRcode自動清點作業系統</span> <span id="version-display" class="text-lg font-bold tracking-tight text-slate-500" data-version="3.5.1">Ver. 3.5.1</span>
+                    <span>QRcode自動清點作業系統</span> <span id="version-display" class="text-lg font-bold tracking-tight text-slate-500" data-version="3.6.0">Ver. 3.6.0</span>
                     <script>
                         (function() {
                             const isBeta = window.location.pathname.includes('/beta/');
