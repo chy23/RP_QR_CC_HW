@@ -1658,28 +1658,56 @@
 
         <!-- Tab 7: 個人繳交狀況報表 -->
         <div id="tab-7" class="tab-content bg-white/95 backdrop-blur-sm p-5 md:p-8 rounded-2xl shadow-sm border border-slate-200/80">
-            <div class="flex items-center justify-between border-b pb-2 mb-4">
-                <h2 class="text-2xl font-bold m-0 border-0 pb-0 flex items-center gap-2">
-                    <svg class="w-6 h-6 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-                    7. 個人繳交狀況報表
-                </h2>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200/80 pb-3 mb-5 gap-2">
+                <div>
+                    <h2 class="text-2xl font-bold tracking-tight text-slate-900 m-0 border-0 pb-0 flex items-center gap-2">
+                        <svg class="w-6 h-6 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        7. 個人繳交狀況報表
+                    </h2>
+                    <p class="text-sm text-slate-500 mt-1">
+                        為每位孩子產出專屬 A4 溫馨學習通知單，呈現準時繳交率、遲交率與正向鼓勵評語，適合列印或另存 PDF。
+                    </p>
+                </div>
+                <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200/80 self-start sm:self-auto" role="group" aria-label="報表風格選擇">
+                    <button type="button" id="report-style-warm" onclick="setReportStyle('warm')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all duration-150 active:scale-95 bg-white text-amber-800 shadow-xs cursor-pointer">🌿 溫馨正向通知單</button>
+                    <button type="button" id="report-style-compact" onclick="setReportStyle('compact')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 active:scale-95 text-slate-600 hover:text-slate-900 cursor-pointer">📋 簡潔統計表</button>
+                </div>
             </div>
-            
-            <div class="text-sm text-gray-600 mb-6">
-                您可以勾選想要匯出的學生與作業項目，系統將為每位學生產生一份專屬的繳交狀況報告 (A4)，適合列印或另存為 PDF。
+
+            <!-- 通知單溫馨文案設定列 (可選填) -->
+            <div class="mb-6 bg-amber-50/60 border border-amber-200/80 rounded-2xl p-4">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                    <div class="md:col-span-4">
+                        <label for="report-custom-title" class="block text-xs font-bold text-amber-900 mb-1">通知單標題</label>
+                        <input type="text" id="report-custom-title" value="學習成長與作業繳交溫馨通知單" placeholder="學習成長與作業繳交溫馨通知單" class="w-full border border-amber-200 bg-white/90 rounded-xl px-3 py-2 text-sm text-slate-800 focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none transition-all">
+                    </div>
+                    <div class="md:col-span-5">
+                        <label for="report-teacher-note" class="block text-xs font-bold text-amber-900 mb-1">老師的溫馨叮嚀 <span class="font-normal text-amber-700">（留空將依每位孩子表現自動產生正向鼓勵語）</span></label>
+                        <input type="text" id="report-teacher-note" placeholder="例：感謝家長平日的陪伴，讓我們一起陪孩子養成自律好習慣！" class="w-full border border-amber-200 bg-white/90 rounded-xl px-3 py-2 text-sm text-slate-800 focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none transition-all">
+                    </div>
+                    <div class="md:col-span-3 flex items-center md:justify-end pt-2 md:pt-5">
+                        <label class="inline-flex items-center gap-2 text-xs font-bold text-amber-900 cursor-pointer select-none bg-white/80 border border-amber-200/90 px-3 py-2 rounded-xl hover:bg-amber-100/50 transition-colors">
+                            <input type="checkbox" id="report-include-signature" checked class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500">
+                            <span>附親師簽名與回饋欄</span>
+                        </label>
+                    </div>
+                </div>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                 <!-- 學生選擇區 -->
-                <div class="border rounded p-4 bg-gray-50">
-                    <div class="flex justify-between items-center mb-2 border-b pb-2">
-                        <h3 class="font-bold text-gray-700">選擇學生</h3>
-                        <div class="space-x-2">
-                            <button class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded hover:bg-blue-200 transition-all duration-150 active:scale-95 active:opacity-80" onclick="selectAllReportStudents(true)">全選</button>
-                            <button class="text-xs bg-gray-200 text-gray-700 px-2 py-1 rounded hover:bg-gray-300 transition-all duration-150 active:scale-95 active:opacity-80" onclick="selectAllReportStudents(false)">全不選</button>
+                <div class="border border-slate-200/90 rounded-2xl p-4 bg-slate-50/70">
+                    <div class="flex justify-between items-center mb-2.5 border-b border-slate-200/80 pb-2">
+                        <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                            <span>選擇學生</span>
+                            <span id="report-student-count-badge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 tabular-nums">已選 0 位</span>
+                        </h3>
+                        <div class="flex gap-1.5">
+                            <button class="text-xs bg-blue-100 text-blue-700 font-semibold px-2.5 py-1 rounded-lg hover:bg-blue-200 transition-all duration-100 active:scale-95 cursor-pointer" onclick="selectAllReportStudents(true)">全選</button>
+                            <button class="text-xs bg-slate-200 text-slate-700 font-semibold px-2.5 py-1 rounded-lg hover:bg-slate-300 transition-all duration-100 active:scale-95 cursor-pointer" onclick="selectAllReportStudents(false)">全不選</button>
                         </div>
                     </div>
-                    <div class="h-[50vh] min-h-[300px] overflow-y-auto border p-2 bg-white rounded">
+                    <div class="h-[46vh] min-h-[280px] overflow-y-auto border border-slate-200/80 p-2 bg-white rounded-xl">
                         <div id="report-students-container" class="flex flex-wrap text-sm">
                         <!-- 動態產生 -->
                         </div>
@@ -1687,42 +1715,50 @@
                 </div>
                 
                 <!-- 作業選擇區 -->
-                <div class="border rounded p-4 bg-gray-50">
-                    <div class="flex justify-between items-center mb-2 border-b pb-2">
-                        <h3 class="font-bold text-gray-700">選擇作業</h3>
-                        <div class="space-x-2">
-                                                        <button onclick="toggleAllAccordions('report-tasks-container', true)" class="text-xs bg-amber-100 text-amber-700 px-2 py-1 rounded hover:bg-amber-200 transition-all duration-150 active:scale-95 active:opacity-80">展開</button>
-                            <button onclick="toggleAllAccordions('report-tasks-container', false)" class="text-xs bg-amber-100 text-amber-700 px-2 py-1 rounded hover:bg-amber-200 transition-all duration-150 active:scale-95 active:opacity-80">收折</button>
-                            <button onclick="selectAllReportTasks(true)" class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded hover:bg-blue-200 transition-all duration-150 active:scale-95 active:opacity-80">全選</button>
-                            <button onclick="selectAllReportTasks(false)" class="text-xs bg-gray-200 text-gray-700 px-2 py-1 rounded hover:bg-gray-300 transition-all duration-150 active:scale-95 active:opacity-80">全不選</button>
-                            <button onclick="selectFixedTasksReport()" class="text-xs bg-emerald-100 text-emerald-700 px-2 py-1 rounded hover:bg-emerald-200 transition-all duration-150 active:scale-95 active:opacity-80">固定</button>
-                            <button onclick="selectFloatingTasksReport()" class="text-xs bg-emerald-100 text-emerald-700 px-2 py-1 rounded hover:bg-emerald-200 transition-all duration-150 active:scale-95 active:opacity-80">浮動</button>
-                            <button onclick="selectSubjectTasksReport('國語')" class="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded hover:bg-purple-200 transition-all duration-150 active:scale-95 active:opacity-80">國語</button>
-                            <button onclick="selectSubjectTasksReport('數學')" class="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded hover:bg-purple-200 transition-all duration-150 active:scale-95 active:opacity-80">數學</button>
-                            <button onclick="selectSubjectTasksReport('社會')" class="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded hover:bg-purple-200 transition-all duration-150 active:scale-95 active:opacity-80">社會</button>
+                <div class="border border-slate-200/90 rounded-2xl p-4 bg-slate-50/70">
+                    <div class="flex flex-wrap justify-between items-center gap-2 mb-2.5 border-b border-slate-200/80 pb-2">
+                        <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                            <span>選擇作業</span>
+                            <span id="report-task-count-badge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 tabular-nums">已選 0 項</span>
+                        </h3>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button onclick="toggleAllAccordions('report-tasks-container', true)" class="text-xs bg-amber-100 text-amber-800 font-semibold px-2 py-1 rounded-lg hover:bg-amber-200 transition-all duration-100 active:scale-95 cursor-pointer">展開</button>
+                            <button onclick="toggleAllAccordions('report-tasks-container', false)" class="text-xs bg-amber-100 text-amber-800 font-semibold px-2 py-1 rounded-lg hover:bg-amber-200 transition-all duration-100 active:scale-95 cursor-pointer">收折</button>
+                            <button onclick="selectAllReportTasks(true)" class="text-xs bg-blue-100 text-blue-700 font-semibold px-2 py-1 rounded-lg hover:bg-blue-200 transition-all duration-100 active:scale-95 cursor-pointer">全選</button>
+                            <button onclick="selectAllReportTasks(false)" class="text-xs bg-slate-200 text-slate-700 font-semibold px-2 py-1 rounded-lg hover:bg-slate-300 transition-all duration-100 active:scale-95 cursor-pointer">全不選</button>
+                            <button onclick="selectFixedTasksReport()" class="text-xs bg-emerald-100 text-emerald-800 font-semibold px-2 py-1 rounded-lg hover:bg-emerald-200 transition-all duration-100 active:scale-95 cursor-pointer">固定</button>
+                            <button onclick="selectFloatingTasksReport()" class="text-xs bg-emerald-100 text-emerald-800 font-semibold px-2 py-1 rounded-lg hover:bg-emerald-200 transition-all duration-100 active:scale-95 cursor-pointer">浮動</button>
+                            <button onclick="selectSubjectTasksReport('國語')" class="text-xs bg-purple-100 text-purple-800 font-semibold px-2 py-1 rounded-lg hover:bg-purple-200 transition-all duration-100 active:scale-95 cursor-pointer">國語</button>
+                            <button onclick="selectSubjectTasksReport('數學')" class="text-xs bg-purple-100 text-purple-800 font-semibold px-2 py-1 rounded-lg hover:bg-purple-200 transition-all duration-100 active:scale-95 cursor-pointer">數學</button>
+                            <button onclick="selectSubjectTasksReport('社會')" class="text-xs bg-purple-100 text-purple-800 font-semibold px-2 py-1 rounded-lg hover:bg-purple-200 transition-all duration-100 active:scale-95 cursor-pointer">社會</button>
                         </div>
                     </div>
-                    <div id="report-tasks-container" class="h-[50vh] min-h-[300px] overflow-y-auto bg-white p-2 border rounded text-sm">
+                    <div id="report-tasks-container" class="h-[46vh] min-h-[280px] overflow-y-auto bg-white p-2 border border-slate-200/80 rounded-xl text-sm">
                         <!-- 動態產生 -->
                     </div>
                 </div>
             </div>
 
 
-            <div class="flex justify-center mt-6 gap-4">
-                <button onclick="generateReport()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 px-8 rounded shadow flex items-center gap-2 text-lg transition-all duration-150 active:scale-95 active:opacity-80">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
-                    網頁預覽報表
+            <div class="flex flex-wrap justify-center mt-6 gap-3">
+                <button onclick="generateReport()" class="min-h-[48px] bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 px-8 rounded-2xl shadow-sm hover:shadow flex items-center gap-2 text-base transition-all duration-100 active:scale-[0.97] cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                    網頁預覽通知單
                 </button>
-                <button onclick="printReportIframe()" id="btn-print-report" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded shadow flex items-center gap-2 text-lg hidden transition-all duration-150 active:scale-95 active:opacity-80">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                <button onclick="printReportIframe()" id="btn-print-report" class="min-h-[48px] bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-2xl shadow-sm hover:shadow flex items-center gap-2 text-base hidden transition-all duration-100 active:scale-[0.97] cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
                     列印 / 下載 PDF
                 </button>
             </div>
             
             <div id="report-preview-container" class="mt-8 hidden">
-                <h3 class="text-xl font-bold mb-2 text-gray-800 border-b pb-2">報表預覽</h3>
-                <iframe id="report-preview-iframe" class="w-full h-[600px] border-2 border-gray-300 rounded shadow-inner bg-white"></iframe>
+                <div class="flex items-center justify-between mb-2.5 border-b border-slate-200/80 pb-2">
+                    <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                        <span>📄 通知單預覽</span>
+                        <span class="text-xs font-normal text-slate-500">（A4 紙張排版模擬，列印時將自動去除外框背景）</span>
+                    </h3>
+                </div>
+                <iframe id="report-preview-iframe" class="w-full h-[720px] border border-slate-200 rounded-2xl shadow-inner bg-stone-100"></iframe>
             </div>
 
         </div>
@@ -2276,7 +2312,7 @@
     <script src="js/scanner.js?v=1792541300"></script>
     <script src="js/LineHubClient.js?v=1793260000"></script>
     <script src="js/export.js?v=1792641000"></script>
-    <script src="js/report.js?v=1796948000"></script>
+    <script src="js/report.js?v=1796955000"></script>
     <script src="js/reminders.js?v=1792304000"></script>
     <script src="js/main.js?v=1792304000"></script>
 
