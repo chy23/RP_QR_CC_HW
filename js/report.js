@@ -659,6 +659,13 @@ function generateReport() {
         <body>
     `;
 
+    function formatRatePct(val) {
+        if (val === null || val === undefined || isNaN(val)) return '-';
+        if (val === 100) return '100%';
+        if (val === 0) return '0%';
+        return `${val.toFixed(1)}%`;
+    }
+
     function formatReportDateYMD(d) {
         if (!d || isNaN(d.getTime())) return '';
         const y = d.getFullYear();
@@ -876,9 +883,9 @@ function generateReport() {
             const onTimePillClass = onTimeRateNum === null ? 'pill-neutral' : (onTimeRateNum >= 85 ? 'pill-green' : (onTimeRateNum >= 65 ? 'pill-amber' : 'pill-rose'));
             const latePillClass = (lateRateNum !== null && lateRateNum > 0) ? 'pill-amber' : 'pill-neutral';
 
-            const onTimeRateText = onTimeRateNum !== null ? `${onTimeRateNum.toFixed(1)}%` : '-';
-            const lateRateText = lateRateNum !== null ? `${lateRateNum.toFixed(1)}%` : '-';
-            const submitRateText = submitRateNum !== null ? `${submitRateNum.toFixed(1)}%` : '-';
+            const onTimeRateText = formatRatePct(onTimeRateNum);
+            const lateRateText = formatRatePct(lateRateNum);
+            const submitRateText = formatRatePct(submitRateNum);
 
             const missingCellHtml = missingDetails.length > 0
                 ? `<span class="missing-detail-text">${missingDetails.map(escapeReportHtml).join('、')}</span>`
@@ -957,10 +964,10 @@ function generateReport() {
         const totalSubmitRate = effectiveStatsTotal > 0 ? Math.round(((stats.submitted + stats.late) / effectiveStatsTotal) * 1000) / 10 : 0;
         const totalMissingRate = effectiveStatsTotal > 0 ? Math.round((stats.missing / effectiveStatsTotal) * 1000) / 10 : 0;
 
-        const totalOnTimeRateStr = `${totalOnTimeRate.toFixed(1)}%`;
-        const totalLateRateStr = `${totalLateRate.toFixed(1)}%`;
-        const totalSubmitRateStr = `${totalSubmitRate.toFixed(1)}%`;
-        const totalMissingRateStr = `${totalMissingRate.toFixed(1)}%`;
+        const totalOnTimeRateStr = formatRatePct(totalOnTimeRate);
+        const totalLateRateStr = formatRatePct(totalLateRate);
+        const totalSubmitRateStr = formatRatePct(totalSubmitRate);
+        const totalMissingRateStr = formatRatePct(totalMissingRate);
 
         const encouragement = buildPositiveEncouragement(
             student.name,
