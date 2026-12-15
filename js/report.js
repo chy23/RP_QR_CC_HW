@@ -440,7 +440,9 @@ function generateReport() {
         (db.classInfo && db.classInfo.className) || ''
     ].filter(Boolean).join(' ');
 
-    const generatedTimeStr = new Date().toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit' });
+    const generatedDateObj = new Date();
+    const generatedTimeStr = generatedDateObj.toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit' });
+    const exportTimestampStr = `${generatedDateObj.getFullYear()}/${String(generatedDateObj.getMonth() + 1).padStart(2, '0')}/${String(generatedDateObj.getDate()).padStart(2, '0')} ${String(generatedDateObj.getHours()).padStart(2, '0')}:${String(generatedDateObj.getMinutes()).padStart(2, '0')}`;
 
     let printHTML = `
         <!DOCTYPE html>
@@ -980,12 +982,93 @@ function generateReport() {
         return `遲交 ${days} 天 ${hours} 小時`;
     }
 
+    // 建立學生的「聯絡簿點名」出缺席日期索引（用於計算請假學生返校後之有效應交日）
+    const contactBookTaskIds = new Set(
+        (db.tasks || []).filter(t => t && (t.name === '聯絡簿' || t.subject === '聯絡簿')).map(t => t.id)
+    );
+
+    function formatDateKeyYMD(d) {
+        if (!d || isNaN(d.getTime())) return '';
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function buildContactBookAttendance(studentIdNum) {
+        const leaveDates = new Set();
+        const presentDatesSet = new Set();
+        const pureLeaves = ["事假", "病假", "公假", "喪假", "請假", "其他", "其他假別"];
+        const absentStatuses = ["缺交", "未交", "沒帶", "missing", "曠課", "免交"];
+
+        (db.records || []).forEach(r => {
+            if (!r || parseInt(r.studentId, 10) !== studentIdNum) return;
+            if (!contactBookTaskIds.has(r.taskId)) return;
+
+            const dObj = getReportSessionDateObj(r.taskId, r.noticeName || '');
+            const dKey = formatDateKeyYMD(dObj);
+            if (!dKey) return;
+
+            const manual = (r.manualStatus || '').toString().trim();
+            const rawTs = (r.timestamp || r.fullTimestamp || '').toString().trim();
+            const lName = (window.getLeaveName && window.getLeaveName(manual)) || manual;
+
+            const isMakeUp = manual.includes('請假補交') || manual.includes('請假補繳交') || rawTs.includes('請假補交') || rawTs.includes('請假補繳交');
+            const isPureLeave = !isMakeUp && (
+                pureLeaves.includes(lName) ||
+                pureLeaves.includes(manual) ||
+                (window.isLeaveStatus && window.isLeaveStatus(manual) && lName !== '遲到' && lName !== '曠課')
+            );
+
+            if (isPureLeave) {
+                leaveDates.add(dKey);
+            } else if (absentStatuses.includes(manual) || absentStatuses.includes(lName)) {
+                // 沒帶/曠課/缺交不視為請假，亦不作為返校打卡紀錄
+            } else {
+                // 聯絡簿呈現繳交、遲交、遲到（未呈現請假別）即視為有到校紀錄
+                presentDatesSet.add(dKey);
+            }
+        });
+
+        // 若同一天既有到校紀錄，以到校為主
+        presentDatesSet.forEach(k => leaveDates.delete(k));
+        return {
+            leaveDates: leaveDates,
+            presentDates: Array.from(presentDatesSet).sort()
+        };
+    }
+
+    function resolveEffectiveDueEndForStudent(attendance, tid, origDueEnd, isRecordMakeUp) {
+        if (!origDueEnd || isNaN(origDueEnd.getTime())) {
+            return { dueEnd: null, shiftedFromLeave: false, stillOnLeave: false };
+        }
+        // 聯絡簿本身不需再套用聯絡簿延後
+        if (contactBookTaskIds.has(tid)) {
+            return { dueEnd: origDueEnd, shiftedFromLeave: false, stillOnLeave: false };
+        }
+        const origKey = formatDateKeyYMD(origDueEnd);
+        const wasOnLeave = attendance.leaveDates.has(origKey) || !!isRecordMakeUp;
+        if (!wasOnLeave) {
+            return { dueEnd: origDueEnd, shiftedFromLeave: false, stillOnLeave: false };
+        }
+        // 尋找請假日之後第一個聯絡簿有到校紀錄（繳交／遲交，無請假別）之日期
+        const returnKey = attendance.presentDates.find(k => k > origKey);
+        if (returnKey) {
+            const [y, m, d] = returnKey.split('-').map(Number);
+            return {
+                dueEnd: new Date(y, m - 1, d, 23, 59, 59, 999),
+                shiftedFromLeave: true,
+                stillOnLeave: false
+            };
+        }
+        // 尚無返校到校紀錄，視為仍在請假期間
+        return { dueEnd: origDueEnd, shiftedFromLeave: false, stillOnLeave: true };
+    }
+
     let renderedStudentPages = 0;
 
     selectedStudentIds.forEach(sId => {
         const student = db.students.find(s => s.id === parseInt(sId));
         if (!student) return;
 
+        const studentAttendance = buildContactBookAttendance(parseInt(sId, 10));
         let stats = { total: 0, submitted: 0, missing: 0, returned: 0, excused: 0, late: 0 };
         let tableRows = '';
         let perfectItems = [];
@@ -1025,6 +1108,9 @@ function generateReport() {
                 stats.total++;
                 const record = db.records.find(r => r.studentId === parseInt(sId) && r.taskId === tid && (r.noticeName || "") === nn);
 
+                const scanPre = parseScanDateForReport(record, null);
+                const origDueEnd = parseDueEndDateForReport(tid, nn, record, scanPre.date ? scanPre.date.getFullYear() : undefined);
+
                 let isMissing = true;
 
                 if (record) {
@@ -1032,13 +1118,38 @@ function generateReport() {
                     const rawTs = (record.timestamp || record.fullTimestamp || '').toString().trim();
                     const leaves = ["事假", "病假", "公假", "喪假", "曠課", "遲到", "其他", "其他假別", "免交", "請假"];
                     const isMakeUp = manual.includes('請假補交') || manual.includes('請假補繳交') || rawTs.includes('請假補交') || rawTs.includes('請假補繳交');
-                    const isRecLate = (manual === '遲交' || manual === 'late') ||
-                                      (manual !== 'ontime' && manual !== '已交' && (rawTs.includes('[遲交]') || record.isLate === true));
+                    const isRecLateRaw = (manual === '遲交' || manual === 'late') ||
+                                         (manual !== 'ontime' && manual !== '已交' && (rawTs.includes('[遲交]') || record.isLate === true));
+
+                    // 依聯絡簿出缺席推算該生此項作業之「有效應交日」
+                    const dueInfo = resolveEffectiveDueEndForStudent(studentAttendance, tid, origDueEnd, isMakeUp);
+                    const effectiveDueEnd = dueInfo.dueEnd;
+                    const scanInfo = parseScanDateForReport(record, effectiveDueEnd || origDueEnd);
 
                     if (isMakeUp) {
-                        rowSubmitted++;
-                        stats.submitted++;
-                        isMissing = false;
+                        // 若有聯絡簿返校日且實交時間晚於返校日，依返校日計算遲交；否則視為準時繳交
+                        if (dueInfo.shiftedFromLeave && effectiveDueEnd && scanInfo.date && scanInfo.date.getTime() > effectiveDueEnd.getTime()) {
+                            rowLate++;
+                            stats.late++;
+                            isMissing = false;
+                            const delayMs = scanInfo.date.getTime() - effectiveDueEnd.getTime();
+                            if (delayMs > 2 * 24 * 60 * 60 * 1000) {
+                                overTwoDaysLateRecords.push({
+                                    subject: t.subject,
+                                    taskName: t.name,
+                                    noticeName: nn,
+                                    dueStr: formatReportDateYMD(effectiveDueEnd),
+                                    scanStr: formatReportDateTime(scanInfo.date, scanInfo.hasTime),
+                                    isUnsubmitted: false,
+                                    durationText: formatLateDuration(delayMs, scanInfo.hasTime),
+                                    dueTs: effectiveDueEnd.getTime()
+                                });
+                            }
+                        } else {
+                            rowSubmitted++;
+                            stats.submitted++;
+                            isMissing = false;
+                        }
                     } else if (manual === '退回') {
                         rowReturned++;
                         stats.returned++;
@@ -1060,27 +1171,30 @@ function generateReport() {
                     } else if (manual === '缺交' || manual === '未交' || manual === '沒帶' || manual === 'missing') {
                         rowMissing++;
                         stats.missing++;
-                    } else if (isRecLate) {
-                        rowLate++;
-                        stats.late++;
-                        isMissing = false;
-
-                        // 檢查是否遲交超過 2 天（逾應交日 23:59 超過 48 小時）
-                        const scanPre = parseScanDateForReport(record, null);
-                        const dueEnd = parseDueEndDateForReport(tid, nn, record, scanPre.date ? scanPre.date.getFullYear() : undefined);
-                        const scanInfo = parseScanDateForReport(record, dueEnd);
-                        if (dueEnd && scanInfo.date) {
-                            const delayMs = scanInfo.date.getTime() - dueEnd.getTime();
-                            if (delayMs > 2 * 24 * 60 * 60 * 1000) {
-                                overTwoDaysLateRecords.push({
-                                    subject: t.subject,
-                                    taskName: t.name,
-                                    noticeName: nn,
-                                    dueStr: formatReportDateYMD(dueEnd),
-                                    scanStr: formatReportDateTime(scanInfo.date, scanInfo.hasTime),
-                                    durationText: formatLateDuration(delayMs, scanInfo.hasTime),
-                                    dueTs: dueEnd.getTime()
-                                });
+                    } else if (isRecLateRaw || (dueInfo.shiftedFromLeave && effectiveDueEnd && scanInfo.date && scanInfo.date.getTime() > effectiveDueEnd.getTime())) {
+                        // 若該生原應交日請假，且於返校當日內即繳交，自動平反為準時繳交
+                        if (dueInfo.shiftedFromLeave && effectiveDueEnd && scanInfo.date && scanInfo.date.getTime() <= effectiveDueEnd.getTime()) {
+                            rowSubmitted++;
+                            stats.submitted++;
+                            isMissing = false;
+                        } else {
+                            rowLate++;
+                            stats.late++;
+                            isMissing = false;
+                            if (effectiveDueEnd && scanInfo.date) {
+                                const delayMs = scanInfo.date.getTime() - effectiveDueEnd.getTime();
+                                if (delayMs > 2 * 24 * 60 * 60 * 1000) {
+                                    overTwoDaysLateRecords.push({
+                                        subject: t.subject,
+                                        taskName: t.name,
+                                        noticeName: nn,
+                                        dueStr: formatReportDateYMD(effectiveDueEnd),
+                                        scanStr: formatReportDateTime(scanInfo.date, scanInfo.hasTime),
+                                        isUnsubmitted: false,
+                                        durationText: formatLateDuration(delayMs, scanInfo.hasTime),
+                                        dueTs: effectiveDueEnd.getTime()
+                                    });
+                                }
                             }
                         }
                     } else {
@@ -1095,6 +1209,23 @@ function generateReport() {
 
                 if (isMissing) {
                     missingDetails.push(nn || '無範圍');
+                    // 匯出報表時作業仍缺交：比對有效應交日（含請假返校日推算）與匯出當下時間
+                    const missDueInfo = resolveEffectiveDueEndForStudent(studentAttendance, tid, origDueEnd, false);
+                    if (!missDueInfo.stillOnLeave && missDueInfo.dueEnd) {
+                        const delayMs = generatedDateObj.getTime() - missDueInfo.dueEnd.getTime();
+                        if (delayMs > 2 * 24 * 60 * 60 * 1000) {
+                            overTwoDaysLateRecords.push({
+                                subject: t.subject,
+                                taskName: t.name,
+                                noticeName: nn,
+                                dueStr: formatReportDateYMD(missDueInfo.dueEnd),
+                                scanStr: exportTimestampStr,
+                                isUnsubmitted: true,
+                                durationText: formatLateDuration(delayMs, true),
+                                dueTs: missDueInfo.dueEnd.getTime()
+                            });
+                        }
+                    }
                 }
             });
 
@@ -1298,10 +1429,13 @@ function generateReport() {
             overTwoDaysLateRecords.sort((a, b) => a.dueTs - b.dueTs);
             const remarksItemsHtml = overTwoDaysLateRecords.map(item => {
                 const fullTaskTitle = `${escapeReportHtml(item.subject)} · ${escapeReportHtml(item.taskName)}${item.noticeName ? `（${escapeReportHtml(item.noticeName)}）` : ''}`;
+                const endPointText = item.isUnsubmitted
+                    ? `${escapeReportHtml(item.scanStr)} (至資料匯出時刻未繳交)`
+                    : `${escapeReportHtml(item.scanStr)}（實交）`;
                 return `
                     <li>
                         <span class="remark-task-name">${fullTaskTitle}</span>：
-                        遲交時段 ${escapeReportHtml(item.dueStr)}（應交）➔ ${escapeReportHtml(item.scanStr)}（實交）
+                        遲交時段 ${escapeReportHtml(item.dueStr)}（應交）➔ ${endPointText}
                         <span class="remark-duration-pill">${escapeReportHtml(item.durationText)}</span>
                     </li>
                 `;
@@ -1358,8 +1492,8 @@ function generateReport() {
                 ${signatureBlock}
 
                 <div class="footer">
-                    <span>※ 請假補交皆視為準時繳交；請假免交項目不計入比率分母。</span>
-                    <span>產出時間：${new Date().toLocaleString('zh-TW')}</span>
+                    <span>※ 請假學生應交日依聯絡簿返校到校日起算；請假免交項目不計入比率分母。</span>
+                    <span>產出時間：${generatedDateObj.toLocaleString('zh-TW')}</span>
                 </div>
             </div>
         `;
