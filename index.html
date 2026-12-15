@@ -545,11 +545,29 @@
                 <button onclick="closeChangelogModal()" class="text-white hover:bg-white/20 w-8 h-8 flex items-center justify-center rounded-full text-2xl transition-colors active:scale-95 active:opacity-80">&times;</button>
             </div>
             <div class="p-6 overflow-y-auto space-y-6 text-sm text-gray-700">
+                <!-- Ver 3.6.1 (個人報表時間區段篩選與聯絡簿返校遲交計算升級) -->
+                <div class="border-l-4 border-teal-600 pl-4 py-1 mb-4">
+                    <div class="flex items-center justify-between font-bold text-gray-900 text-base mb-1">
+                        <span class="text-teal-700">Ver. 3.6.1 (個人報表時間區段篩選、聯絡簿請假返校起算與備註編輯版)</span>
+                        <span class="text-xs bg-teal-100 text-teal-800 px-2 py-0.5 rounded font-mono">2026/12/15 (最新發布)</span>
+                    </div>
+                    <ul class="list-disc list-inside space-y-1 text-gray-600">
+                        <li><strong>📅 「7. 個人繳交狀況報表」新增統計時間區段篩選：</strong>支援「全部期間」、「📆 指定日期時段（起迄日）」與「☑️ 勾選月份（自動掃描現有月份）」三種模式，切換即時重算並自動於通知單表頭印出統計區間／月份。</li>
+                        <li><strong>📓 請假遲交計算連動「聯絡簿點名」返校日：</strong>若學生於作業原應交日請假，系統自動參考聯絡簿往後尋找第一個有到校紀錄（繳交／遲交且無請假別）之日期作為「有效應交日」；返校當日繳交自動平反為準時，返校隔日起才計為遲交。</li>
+                        <li><strong>📝 「備註」支援未繳交匯出時刻格式與預覽編輯：</strong>
+                            <ul class="list-disc list-inside ml-4 mt-1 space-y-1 text-gray-500">
+                                <li><strong>匯出當下仍缺交逾 2 天：</strong>自動以 <code>遲交時段 yyyy/mm/dd（應交）➔ yyyy/mm/dd hh:mm (至資料匯出時刻未繳交)</code> 格式詳列於備註並計算遲交時長。</li>
+                                <li><strong>預覽即時修改：</strong>備註引言與各筆遲交明細皆支援於預覽畫面直接點字編修，列印／下載 PDF 完整保留。</li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+
                 <!-- Ver 3.6.0 (Apple 風格溫馨正向個人通知單升級版) -->
                 <div class="border-l-4 border-amber-500 pl-4 py-1 mb-4">
                     <div class="flex items-center justify-between font-bold text-gray-900 text-base mb-1">
                         <span class="text-amber-700">Ver. 3.6.0 (Apple 風格溫馨正向個人通知單與遲交明細備註版)</span>
-                        <span class="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-mono">2026/12/11 (最新發布)</span>
+                        <span class="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-mono">2026/12/11</span>
                     </div>
                     <ul class="list-disc list-inside space-y-1 text-gray-600">
                         <li><strong>🌿 「7. 個人繳交狀況報表」Apple Design 溫馨正向通知單大重塑：</strong>
@@ -987,7 +1005,7 @@
             <div class="w-full text-center mt-1 md:mt-0">
                 <h1 class="text-2xl md:text-3xl font-bold text-slate-900 flex justify-center items-center gap-2 flex-wrap">
                     <svg class="w-7 h-7 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm14 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>
-                    <span>QRcode自動清點作業系統</span> <span id="version-display" class="text-lg font-bold tracking-tight text-slate-500" data-version="3.6.0">Ver. 3.6.0</span>
+                    <span>QRcode自動清點作業系統</span> <span id="version-display" class="text-lg font-bold tracking-tight text-slate-500" data-version="3.6.1">Ver. 3.6.1</span>
                     <script>
                         (function() {
                             const isBeta = window.location.pathname.includes('/beta/');
