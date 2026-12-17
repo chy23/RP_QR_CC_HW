@@ -526,78 +526,81 @@ function generateReport() {
             <meta charset="UTF-8">
             <title>${escapeReportHtml(reportTitle)}</title>
             <style>
-                @page { size: A4; margin: 1.3cm 1.4cm; }
+                @page { size: A4 portrait; margin: 0.85cm 1.1cm; }
                 * { box-sizing: border-box; }
                 body {
                     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
                     font-optical-sizing: auto;
                     -webkit-font-smoothing: antialiased;
                     margin: 0;
-                    padding: 20px 16px;
+                    padding: 18px 14px;
                     color: #1c1917;
                     background: #f5f5f4;
-                    line-height: 1.5;
+                    line-height: 1.42;
                 }
                 .page {
-                    max-width: 210mm;
-                    min-height: 270mm;
-                    margin: 0 auto 24px auto;
+                    width: 210mm;
+                    max-width: 100%;
+                    margin: 0 auto 20px auto;
                     background: #ffffff;
                     border-radius: 14px;
                     box-shadow: 0 10px 32px rgba(28, 25, 23, 0.08), 0 1px 3px rgba(28, 25, 23, 0.05);
-                    padding: 14mm 15mm 12mm 15mm;
+                    padding: 10mm 12mm 9mm 12mm;
                     position: relative;
+                    page-break-after: always;
+                    break-after: page;
+                }
+                .page:last-child { page-break-after: auto; break-after: auto; margin-bottom: 0; }
+                .page-inner {
                     display: flex;
                     flex-direction: column;
-                    page-break-after: always;
                 }
-                .page:last-child { page-break-after: auto; margin-bottom: 0; }
 
                 /* Header */
                 .notice-header {
                     background: linear-gradient(135deg, #fffbf5 0%, #fef3e2 100%);
                     border: 1px solid #f5d8a8;
-                    border-radius: 12px;
-                    padding: 14px 18px;
-                    margin-bottom: 14px;
+                    border-radius: 11px;
+                    padding: 10px 14px;
+                    margin-bottom: 9px;
                 }
                 .notice-header.compact {
                     background: #f8fafc;
                     border-color: #e2e8f0;
-                    padding: 12px 16px;
+                    padding: 9px 14px;
                 }
                 .header-top {
                     display: flex;
                     justify-content: space-between;
                     align-items: center;
-                    margin-bottom: 6px;
+                    margin-bottom: 4px;
                 }
                 .eyebrow {
                     display: inline-flex;
                     align-items: center;
                     gap: 4px;
-                    font-size: 8.5pt;
+                    font-size: 8pt;
                     font-weight: 700;
                     letter-spacing: 0.04em;
                     color: #9a5b13;
                     background: rgba(255, 255, 255, 0.85);
                     border: 1px solid #f5d8a8;
-                    padding: 2px 10px;
+                    padding: 1px 9px;
                     border-radius: 999px;
                 }
                 .class-meta {
-                    font-size: 9pt;
+                    font-size: 8.5pt;
                     color: #78716c;
                     font-weight: 600;
                     letter-spacing: 0.01em;
                 }
                 .notice-title {
-                    font-size: 17pt;
+                    font-size: 15.5pt;
                     font-weight: 800;
                     letter-spacing: -0.02em;
-                    line-height: 1.25;
+                    line-height: 1.22;
                     color: #1c1917;
-                    margin: 4px 0 8px 0;
+                    margin: 2px 0 6px 0;
                 }
                 .student-greeting {
                     display: flex;
@@ -605,18 +608,18 @@ function generateReport() {
                     align-items: baseline;
                     flex-wrap: wrap;
                     gap: 8px;
-                    padding-top: 8px;
+                    padding-top: 6px;
                     border-top: 1px dashed rgba(180, 130, 70, 0.35);
-                    font-size: 10.5pt;
+                    font-size: 9.8pt;
                     color: #44403c;
                 }
                 .student-name-pill {
-                    font-size: 12pt;
+                    font-size: 11.2pt;
                     font-weight: 800;
                     color: #1c1917;
                 }
                 .date-pill {
-                    font-size: 8.5pt;
+                    font-size: 8.2pt;
                     color: #78716c;
                     font-variant-numeric: tabular-nums;
                 }
@@ -625,12 +628,12 @@ function generateReport() {
                 .kpi-grid {
                     display: grid;
                     grid-template-columns: repeat(4, 1fr);
-                    gap: 10px;
-                    margin-bottom: 14px;
+                    gap: 8px;
+                    margin-bottom: 9px;
                 }
                 .kpi-card {
-                    border-radius: 11px;
-                    padding: 10px 12px;
+                    border-radius: 10px;
+                    padding: 8px 10px;
                     border: 1px solid #d6d3d1;
                     background: #fafaf9;
                 }
@@ -693,9 +696,9 @@ function generateReport() {
 
                 /* Positive Encouragement Card */
                 .encourage-card {
-                    border-radius: 11px;
-                    padding: 11px 14px;
-                    margin-bottom: 14px;
+                    border-radius: 10px;
+                    padding: 8px 12px;
+                    margin-bottom: 9px;
                     border: 1px solid #d6d3d1;
                     border-left: 4px solid #16a34a;
                     background: #f7fee7;
@@ -765,28 +768,28 @@ function generateReport() {
                 /* Editorial Table (No harsh vertical grid) */
                 .table-wrap {
                     border: 1px solid #e7e5e4;
-                    border-radius: 11px;
+                    border-radius: 10px;
                     overflow: hidden;
-                    margin-bottom: 14px;
+                    margin-bottom: 9px;
                 }
                 table {
                     width: 100%;
                     border-collapse: collapse;
-                    font-size: 9.5pt;
+                    font-size: 9pt;
                     font-variant-numeric: tabular-nums;
                 }
                 thead th {
                     background: #fafaf9;
                     color: #57534e;
                     font-weight: 700;
-                    font-size: 8.5pt;
+                    font-size: 8.2pt;
                     letter-spacing: 0.02em;
-                    padding: 8px 6px;
+                    padding: 6px 5px;
                     border-bottom: 1px solid #e7e5e4;
                     white-space: nowrap;
                 }
                 tbody td {
-                    padding: 7px 6px;
+                    padding: 4.5px 5px;
                     border-bottom: 1px solid #f5f5f4;
                     color: #292524;
                     vertical-align: middle;
@@ -854,10 +857,10 @@ function generateReport() {
                 .remarks-card {
                     border: 1px solid #fde68a;
                     border-left: 4px solid #d97706;
-                    border-radius: 11px;
+                    border-radius: 10px;
                     background: #fffbeb;
-                    padding: 10px 14px;
-                    margin-bottom: 14px;
+                    padding: 8px 12px;
+                    margin-bottom: 9px;
                 }
                 .remarks-header {
                     display: flex;
@@ -912,15 +915,15 @@ function generateReport() {
                 /* Monthly History Card */
                 .monthly-card {
                     border: 1px solid #e7e5e4;
-                    border-radius: 11px;
+                    border-radius: 10px;
                     background: #ffffff;
                     overflow: hidden;
-                    margin-bottom: 14px;
+                    margin-bottom: 9px;
                 }
                 .monthly-card-header {
                     background: linear-gradient(135deg, #f8fafc 0%, #f0f9ff 100%);
                     border-bottom: 1px solid #e2e8f0;
-                    padding: 8px 12px;
+                    padding: 5px 10px;
                     display: flex;
                     justify-content: space-between;
                     align-items: center;
@@ -964,24 +967,24 @@ function generateReport() {
 
                 /* Parent Signature & Feedback Box */
                 .signature-box {
-                    margin-top: auto;
+                    margin-top: 6px;
                     border: 1.5px dashed #d6d3d1;
-                    border-radius: 11px;
-                    padding: 11px 14px;
+                    border-radius: 10px;
+                    padding: 8px 12px;
                     background: #fafaf9;
                 }
                 .sig-title {
-                    font-size: 9.5pt;
+                    font-size: 9pt;
                     font-weight: 700;
                     color: #44403c;
-                    margin-bottom: 6px;
+                    margin-bottom: 4px;
                 }
                 .sig-feedback-line {
-                    font-size: 8.8pt;
+                    font-size: 8.5pt;
                     color: #78716c;
                     border-bottom: 1px solid #d6d3d1;
-                    padding-bottom: 14px;
-                    margin-bottom: 10px;
+                    padding-bottom: 10px;
+                    margin-bottom: 8px;
                 }
                 .sig-row {
                     display: flex;
@@ -1021,12 +1024,21 @@ function generateReport() {
                         print-color-adjust: exact;
                     }
                     .page {
+                        width: 100%;
                         max-width: none;
-                        min-height: 266mm;
+                        height: 278mm;
+                        max-height: 278mm;
+                        overflow: hidden;
                         margin: 0;
                         padding: 0;
                         border-radius: 0;
                         box-shadow: none;
+                        page-break-after: always;
+                        break-after: page;
+                    }
+                    .page:last-child {
+                        page-break-after: auto;
+                        break-after: auto;
                     }
                     .edit-hint-tag { display: none !important; }
                     .editable-field, .editable-field:hover, .editable-field:focus {
@@ -1034,6 +1046,11 @@ function generateReport() {
                         box-shadow: none !important;
                         padding: 0 !important;
                     }
+                }
+                .exporting-pdf .edit-hint-tag { display: none !important; }
+                .exporting-pdf .editable-field {
+                    background: transparent !important;
+                    box-shadow: none !important;
                 }
                 @media (prefers-reduced-motion: reduce) {
                     * { transition: none !important; animation: none !important; }
@@ -1778,7 +1795,8 @@ function generateReport() {
         }
 
         printHTML += `
-            <div class="page">
+            <div class="page" data-student-label="${escapeReportHtml(student.id)}_${escapeReportHtml(student.name)}">
+                <div class="page-inner">
                 ${headerBlock}
                 ${kpiBlock}
                 ${encourageBlock}
@@ -1819,6 +1837,7 @@ function generateReport() {
                     <span>※ 請假學生應交日依聯絡簿返校到校日起算；請假免交項目不計入比率分母。</span>
                     <span>產出時間：${generatedDateObj.toLocaleString('zh-TW')}</span>
                 </div>
+                </div>
             </div>
         `;
     });
@@ -1829,6 +1848,25 @@ function generateReport() {
     }
 
     printHTML += `
+        <script>
+            function fitPagesToSingleA4() {
+                var MAX_PRINT_HEIGHT_PX = 1035; // A4 高度扣除上下邊界 (約 274mm @ 96dpi)
+                var pages = document.querySelectorAll('.page');
+                pages.forEach(function(page) {
+                    var inner = page.querySelector('.page-inner');
+                    if (!inner) return;
+                    inner.style.zoom = '';
+                    var h = inner.scrollHeight;
+                    if (h > MAX_PRINT_HEIGHT_PX) {
+                        var scale = Math.max(0.58, Math.floor((MAX_PRINT_HEIGHT_PX / h) * 1000) / 1000);
+                        inner.style.zoom = scale;
+                    }
+                });
+            }
+            window.fitPagesToSingleA4 = fitPagesToSingleA4;
+            window.addEventListener('load', fitPagesToSingleA4);
+            window.addEventListener('beforeprint', fitPagesToSingleA4);
+        <\/script>
         </body>
         </html>
     `;
@@ -1836,11 +1874,13 @@ function generateReport() {
     // 注入 iframe
     const container = document.getElementById('report-preview-container');
     const iframe = document.getElementById('report-preview-iframe');
-    const btn = document.getElementById('btn-print-report');
+    const btnPrint = document.getElementById('btn-print-report');
+    const btnDownload = document.getElementById('btn-download-report-pdf');
 
-    if (container && iframe && btn) {
+    if (container && iframe) {
         container.classList.remove('hidden');
-        btn.classList.remove('hidden');
+        if (btnPrint) btnPrint.classList.remove('hidden');
+        if (btnDownload) btnDownload.classList.remove('hidden');
         iframe.srcdoc = printHTML;
         container.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
@@ -1849,7 +1889,122 @@ function generateReport() {
 function printReportIframe() {
     const iframe = document.getElementById('report-preview-iframe');
     if (iframe && iframe.contentWindow) {
+        if (typeof iframe.contentWindow.fitPagesToSingleA4 === 'function') {
+            iframe.contentWindow.fitPagesToSingleA4();
+        }
         iframe.contentWindow.focus();
         iframe.contentWindow.print();
+    }
+}
+
+async function downloadReportPdf() {
+    const iframe = document.getElementById('report-preview-iframe');
+    if (!iframe || !iframe.contentDocument) {
+        showAlert('提示', '請先點擊「網頁預覽通知單」產生報表後再下載 PDF！');
+        return;
+    }
+    if (typeof html2canvas === 'undefined' || typeof PDFLib === 'undefined') {
+        showAlert('提示', 'PDF 產出模組尚未載入完成，請稍候再試或改用「列印 ➔ 另存為 PDF」。');
+        return;
+    }
+
+    const doc = iframe.contentDocument;
+    const pages = Array.from(doc.querySelectorAll('.page'));
+    if (pages.length === 0) {
+        showAlert('提示', '目前沒有可匯出的報表頁面，請先預覽報表。');
+        return;
+    }
+
+    if (doc.activeElement && typeof doc.activeElement.blur === 'function') {
+        doc.activeElement.blur();
+    }
+
+    if (typeof showLoading === 'function') showLoading();
+    const loadingTextEl = document.getElementById('loading-text');
+    doc.body.classList.add('exporting-pdf');
+
+    try {
+        const pdfDoc = await PDFLib.PDFDocument.create();
+        const A4_W = 595.28; // pt
+        const A4_H = 841.89; // pt
+        const MARGIN_X = 22; // pt (~7.8mm)
+        const MARGIN_Y = 20; // pt (~7.0mm)
+        const usableW = A4_W - MARGIN_X * 2;
+        const usableH = A4_H - MARGIN_Y * 2;
+
+        for (let i = 0; i < pages.length; i++) {
+            if (loadingTextEl) {
+                loadingTextEl.innerText = `正在產出單頁 A4 PDF（第 ${i + 1} / ${pages.length} 頁）...`;
+            }
+            const pageEl = pages[i];
+            const innerEl = pageEl.querySelector('.page-inner');
+            const prevZoom = innerEl ? innerEl.style.zoom : '';
+            const prevShadow = pageEl.style.boxShadow;
+            const prevRadius = pageEl.style.borderRadius;
+            const prevPad = pageEl.style.padding;
+
+            // 暫時以純淨無陰影、原比例擷取高畫質畫布，再等比例精準縮放進單頁 A4
+            if (innerEl) innerEl.style.zoom = '';
+            pageEl.style.boxShadow = 'none';
+            pageEl.style.borderRadius = '0';
+            pageEl.style.padding = '8px 10px';
+
+            const canvas = await html2canvas(pageEl, {
+                scale: 2,
+                useCORS: true,
+                backgroundColor: '#ffffff',
+                windowWidth: pageEl.scrollWidth
+            });
+
+            // 還原預覽樣式
+            if (innerEl) innerEl.style.zoom = prevZoom;
+            pageEl.style.boxShadow = prevShadow;
+            pageEl.style.borderRadius = prevRadius;
+            pageEl.style.padding = prevPad;
+
+            const pngDataUrl = canvas.toDataURL('image/png');
+            const pngBytes = await fetch(pngDataUrl).then(r => r.arrayBuffer());
+            const pngImage = await pdfDoc.embedPng(pngBytes);
+
+            const pdfPage = pdfDoc.addPage([A4_W, A4_H]);
+            const scale = Math.min(usableW / pngImage.width, usableH / pngImage.height);
+            const drawW = pngImage.width * scale;
+            const drawH = pngImage.height * scale;
+            const x = (A4_W - drawW) / 2;
+            const y = A4_H - MARGIN_Y - drawH; // 靠上對齊，底部留白自然美觀
+
+            pdfPage.drawImage(pngImage, { x, y, width: drawW, height: drawH });
+        }
+
+        const pdfBytes = await pdfDoc.save();
+        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+
+        const now = new Date();
+        const dateTag = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+        const className = (db.classInfo && db.classInfo.className) ? db.classInfo.className : '班級';
+        let fileName = `個人繳交狀況通知單_${className}_共${pages.length}位_${dateTag}.pdf`;
+        if (pages.length === 1) {
+            const stuLabel = pages[0].getAttribute('data-student-label') || '學生';
+            fileName = `個人繳交狀況通知單_${stuLabel}_${dateTag}.pdf`;
+        }
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+        if (typeof showToast === 'function') {
+            showToast(`✅ PDF 已下載完成！（共 ${pages.length} 頁，每人精準單頁 A4）`, 'success');
+        }
+    } catch (err) {
+        console.error('downloadReportPdf error:', err);
+        showAlert('下載失敗', '產出 PDF 時發生錯誤：' + (err && err.message ? err.message : err) + '。您也可以改用「列印 ➔ 另存為 PDF」。');
+    } finally {
+        doc.body.classList.remove('exporting-pdf');
+        if (typeof hideLoading === 'function') hideLoading();
     }
 }

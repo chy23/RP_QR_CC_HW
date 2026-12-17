@@ -545,11 +545,23 @@
                 <button onclick="closeChangelogModal()" class="text-white hover:bg-white/20 w-8 h-8 flex items-center justify-center rounded-full text-2xl transition-colors active:scale-95 active:opacity-80">&times;</button>
             </div>
             <div class="p-6 overflow-y-auto space-y-6 text-sm text-gray-700">
+                <!-- Ver 3.6.3 (個人報表一鍵直接下載 PDF 與單頁 A4 自動適配) -->
+                <div class="border-l-4 border-emerald-600 pl-4 py-1 mb-4">
+                    <div class="flex items-center justify-between font-bold text-gray-900 text-base mb-1">
+                        <span class="text-emerald-700">Ver. 3.6.3 (個人報表一鍵直接下載 PDF 與精準單頁 A4 排版版)</span>
+                        <span class="text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-mono">2026/12/17 (最新發布)</span>
+                    </div>
+                    <ul class="list-disc list-inside space-y-1 text-gray-600">
+                        <li><strong>📥 新增「直接下載 PDF」一鍵按鈕：</strong>無須透過瀏覽器列印視窗切換印表機目的地，點一下立即產生並下載高畫質 PDF 檔（完整保留老師於預覽中修改的評語與備註文字）。</li>
+                        <li><strong>📄 強制單頁 A4 自動等比例適配：</strong>最佳化版面間距並加入自動高度偵測縮放機制，無論包含歷月紀錄、多項作業或備註，每位學生在「直接下載 PDF」與「列印」皆保證精準收斂於<strong>單頁 A4</strong> 內不跨頁切斷。</li>
+                    </ul>
+                </div>
+
                 <!-- Ver 3.6.2 (全部期間匯出支援歷月繳交率紀錄) -->
                 <div class="border-l-4 border-sky-600 pl-4 py-1 mb-4">
                     <div class="flex items-center justify-between font-bold text-gray-900 text-base mb-1">
                         <span class="text-sky-700">Ver. 3.6.2 (個人報表「全部期間」新增歷月繳交率紀錄與趨勢版)</span>
-                        <span class="text-xs bg-sky-100 text-sky-800 px-2 py-0.5 rounded font-mono">2026/12/17 (最新發布)</span>
+                        <span class="text-xs bg-sky-100 text-sky-800 px-2 py-0.5 rounded font-mono">2026/12/17</span>
                     </div>
                     <ul class="list-disc list-inside space-y-1 text-gray-600">
                         <li><strong>📈 全部期間匯出新增「歷月繳交率紀錄」：</strong>於「7. 個人繳交狀況報表」選擇「全部期間」時，可勾選呈現歷月繳交率紀錄並自由設定<strong>起始月份 ～ 結束月份</strong>。</li>
@@ -1018,7 +1030,7 @@
             <div class="w-full text-center mt-1 md:mt-0">
                 <h1 class="text-2xl md:text-3xl font-bold text-slate-900 flex justify-center items-center gap-2 flex-wrap">
                     <svg class="w-7 h-7 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm14 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>
-                    <span>QRcode自動清點作業系統</span> <span id="version-display" class="text-lg font-bold tracking-tight text-slate-500" data-version="3.6.2">Ver. 3.6.2</span>
+                    <span>QRcode自動清點作業系統</span> <span id="version-display" class="text-lg font-bold tracking-tight text-slate-500" data-version="3.6.3">Ver. 3.6.3</span>
                     <script>
                         (function() {
                             const isBeta = window.location.pathname.includes('/beta/');
@@ -1864,13 +1876,17 @@
 
 
             <div class="flex flex-wrap justify-center mt-6 gap-3">
-                <button onclick="generateReport()" class="min-h-[48px] bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 px-8 rounded-2xl shadow-sm hover:shadow flex items-center gap-2 text-base transition-all duration-100 active:scale-[0.97] cursor-pointer">
+                <button onclick="generateReport()" class="min-h-[48px] bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 px-7 rounded-2xl shadow-sm hover:shadow flex items-center gap-2 text-base transition-all duration-100 active:scale-[0.97] cursor-pointer">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
                     網頁預覽通知單
                 </button>
-                <button onclick="printReportIframe()" id="btn-print-report" class="min-h-[48px] bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-2xl shadow-sm hover:shadow flex items-center gap-2 text-base hidden transition-all duration-100 active:scale-[0.97] cursor-pointer">
+                <button onclick="downloadReportPdf()" id="btn-download-report-pdf" class="min-h-[48px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-7 rounded-2xl shadow-sm hover:shadow flex items-center gap-2 text-base hidden transition-all duration-100 active:scale-[0.97] cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    直接下載 PDF
+                </button>
+                <button onclick="printReportIframe()" id="btn-print-report" class="min-h-[48px] bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-7 rounded-2xl shadow-sm hover:shadow flex items-center gap-2 text-base hidden transition-all duration-100 active:scale-[0.97] cursor-pointer">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
-                    列印 / 下載 PDF
+                    列印（單頁 A4）
                 </button>
             </div>
             
@@ -2435,7 +2451,7 @@
     <script src="js/scanner.js?v=1792541300"></script>
     <script src="js/LineHubClient.js?v=1793260000"></script>
     <script src="js/export.js?v=1792641000"></script>
-    <script src="js/report.js?v=1797521000"></script>
+    <script src="js/report.js?v=1797530000"></script>
     <script src="js/reminders.js?v=1792304000"></script>
     <script src="js/main.js?v=1792304000"></script>
 
