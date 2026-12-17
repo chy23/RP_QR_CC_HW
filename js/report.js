@@ -130,6 +130,55 @@ function renderReportMonths() {
     updateReportPeriodBadge();
 }
 
+function renderReportMonthlyRangeSelects() {
+    const startSel = document.getElementById('report-monthly-start');
+    const endSel = document.getElementById('report-monthly-end');
+    if (!startSel || !endSel) return;
+
+    const prevStart = startSel.value;
+    const prevEnd = endSel.value;
+    const months = getAvailableReportMonths();
+    const optionsHtml = months.map(ym => {
+        const [y, m] = ym.split('-');
+        return `<option value="${ym}">${y}年 ${m}月</option>`;
+    }).join('');
+
+    startSel.innerHTML = optionsHtml;
+    endSel.innerHTML = optionsHtml;
+
+    if (months.length > 0) {
+        startSel.value = months.includes(prevStart) ? prevStart : months[0];
+        endSel.value = months.includes(prevEnd) ? prevEnd : months[months.length - 1];
+    }
+}
+
+function toggleReportMonthlyOptions() {
+    const cb = document.getElementById('report-include-monthly');
+    const wrap = document.getElementById('report-monthly-range-wrap');
+    const isChecked = !!(cb && cb.checked);
+    if (wrap) {
+        wrap.classList.toggle('hidden', !isChecked);
+        wrap.classList.toggle('flex', isChecked);
+    }
+    if (isChecked) {
+        renderReportMonthlyRangeSelects();
+    }
+    onReportMonthlyRangeChanged();
+}
+
+function onReportMonthlyRangeChanged() {
+    updateReportPeriodBadge();
+    const previewContainer = document.getElementById('report-preview-container');
+    if (previewContainer && !previewContainer.classList.contains('hidden')) {
+        const startSel = document.getElementById('report-monthly-start');
+        const endSel = document.getElementById('report-monthly-end');
+        if (startSel && endSel && startSel.value && endSel.value && startSel.value > endSel.value) {
+            return;
+        }
+        generateReport();
+    }
+}
+
 function setReportPeriodMode(mode) {
     window._reportPeriodMode = (mode === 'range' || mode === 'months') ? mode : 'all';
     const modes = ['all', 'range', 'months'];
@@ -143,8 +192,13 @@ function setReportPeriodMode(mode) {
         }
     });
 
+    const allPanel = document.getElementById('report-period-all-panel');
     const rangePanel = document.getElementById('report-period-range-panel');
     const monthsPanel = document.getElementById('report-period-months-panel');
+    if (allPanel) {
+        allPanel.classList.toggle('hidden', window._reportPeriodMode !== 'all');
+        allPanel.classList.toggle('flex', window._reportPeriodMode === 'all');
+    }
     if (rangePanel) {
         rangePanel.classList.toggle('hidden', window._reportPeriodMode !== 'range');
         rangePanel.classList.toggle('flex', window._reportPeriodMode === 'range');
@@ -154,6 +208,8 @@ function setReportPeriodMode(mode) {
     }
     if (window._reportPeriodMode === 'months') {
         renderReportMonths();
+    } else if (window._reportPeriodMode === 'all') {
+        renderReportMonthlyRangeSelects();
     }
     onReportPeriodChanged();
 }
@@ -182,8 +238,17 @@ function updateReportPeriodBadge() {
             ? 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 tabular-nums'
             : 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700';
     } else {
-        badge.textContent = '全部期間';
-        badge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-200/80 text-slate-700';
+        const incMonthly = document.getElementById('report-include-monthly');
+        if (incMonthly && incMonthly.checked) {
+            const ms = (document.getElementById('report-monthly-start') || {}).value || '';
+            const me = (document.getElementById('report-monthly-end') || {}).value || '';
+            const rangeStr = (ms && me) ? `${ms.replace('-', '/')}～${me.replace('-', '/')}` : '全部月份';
+            badge.textContent = `全部期間（含歷月 ${rangeStr}）`;
+            badge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 tabular-nums';
+        } else {
+            badge.textContent = '全部期間';
+            badge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-200/80 text-slate-700';
+        }
     }
 }
 
@@ -254,6 +319,7 @@ function renderReportTab() {
     renderReportStudents();
     renderReportTasks();
     renderReportMonths();
+    renderReportMonthlyRangeSelects();
     updateReportSelectionCounts();
     updateReportPeriodBadge();
 }
@@ -417,6 +483,15 @@ function generateReport() {
     const periodFilter = getReportPeriodFilter();
     if (periodFilter.error) {
         showAlert('提示', periodFilter.error);
+        return;
+    }
+
+    const incMonthlyEl = document.getElementById('report-include-monthly');
+    const includeMonthlyHistory = (periodFilter.mode === 'all') && !!(incMonthlyEl && incMonthlyEl.checked);
+    const monthlyStartVal = ((document.getElementById('report-monthly-start') || {}).value || '').trim();
+    const monthlyEndVal = ((document.getElementById('report-monthly-end') || {}).value || '').trim();
+    if (includeMonthlyHistory && monthlyStartVal && monthlyEndVal && monthlyStartVal > monthlyEndVal) {
+        showAlert('提示', '歷月繳交率紀錄的起始月份不能晚於結束月份，請重新選擇！');
         return;
     }
 
@@ -797,6 +872,58 @@ function generateReport() {
                     border-radius: 999px;
                     margin-left: 4px;
                 }
+                /* Monthly History Card */
+                .monthly-card {
+                    border: 1px solid #e7e5e4;
+                    border-radius: 11px;
+                    background: #ffffff;
+                    overflow: hidden;
+                    margin-bottom: 14px;
+                }
+                .monthly-card-header {
+                    background: linear-gradient(135deg, #f8fafc 0%, #f0f9ff 100%);
+                    border-bottom: 1px solid #e2e8f0;
+                    padding: 8px 12px;
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                }
+                .monthly-card-title {
+                    font-size: 9.5pt;
+                    font-weight: 800;
+                    color: #1e293b;
+                }
+                .monthly-card-range {
+                    font-size: 8.2pt;
+                    font-weight: 600;
+                    color: #64748b;
+                    font-variant-numeric: tabular-nums;
+                }
+                .monthly-bar-wrap {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 5px;
+                    justify-content: center;
+                }
+                .monthly-mini-bar {
+                    width: 38px;
+                    height: 5px;
+                    background: #e7e5e4;
+                    border-radius: 999px;
+                    overflow: hidden;
+                    display: inline-block;
+                    vertical-align: middle;
+                }
+                .monthly-mini-fill {
+                    height: 100%;
+                    border-radius: 999px;
+                }
+                .trend-up-tag {
+                    font-size: 7.5pt;
+                    font-weight: 800;
+                    color: #15803d;
+                    margin-left: 2px;
+                }
 
                 /* Parent Signature & Feedback Box */
                 .signature-box {
@@ -1073,7 +1200,22 @@ function generateReport() {
         let tableRows = '';
         let perfectItems = [];
         let overTwoDaysLateRecords = [];
+        let monthlyBuckets = {}; // { 'YYYY-MM': { total, submitted, late, missing, excused, returned } }
         let rowSeq = 0;
+
+        function recordToMonthlyBucket(dateObj, outcome) {
+            if (!includeMonthlyHistory || !dateObj || isNaN(dateObj.getTime())) return;
+            const ym = `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}`;
+            if (monthlyStartVal && ym < monthlyStartVal) return;
+            if (monthlyEndVal && ym > monthlyEndVal) return;
+            if (!monthlyBuckets[ym]) {
+                monthlyBuckets[ym] = { total: 0, submitted: 0, late: 0, missing: 0, excused: 0, returned: 0 };
+            }
+            monthlyBuckets[ym].total++;
+            if (monthlyBuckets[ym][outcome] !== undefined) {
+                monthlyBuckets[ym][outcome]++;
+            }
+        }
 
         selectedTaskVals.forEach((tid) => {
             const t = db.tasks.find(x => x.id === tid);
@@ -1110,8 +1252,10 @@ function generateReport() {
 
                 const scanPre = parseScanDateForReport(record, null);
                 const origDueEnd = parseDueEndDateForReport(tid, nn, record, scanPre.date ? scanPre.date.getFullYear() : undefined);
+                const bucketDateObj = origDueEnd || getReportSessionDateObj(tid, nn);
 
                 let isMissing = true;
+                let itemOutcome = 'missing';
 
                 if (record) {
                     const manual = (record.manualStatus || '').toString().trim();
@@ -1132,6 +1276,7 @@ function generateReport() {
                             rowLate++;
                             stats.late++;
                             isMissing = false;
+                            itemOutcome = 'late';
                             const delayMs = scanInfo.date.getTime() - effectiveDueEnd.getTime();
                             if (delayMs > 2 * 24 * 60 * 60 * 1000) {
                                 overTwoDaysLateRecords.push({
@@ -1149,38 +1294,46 @@ function generateReport() {
                             rowSubmitted++;
                             stats.submitted++;
                             isMissing = false;
+                            itemOutcome = 'submitted';
                         }
                     } else if (manual === '退回') {
                         rowReturned++;
                         stats.returned++;
                         isMissing = false;
+                        itemOutcome = 'returned';
                     } else if (leaves.includes(manual) || (window.isLeaveStatus && window.isLeaveStatus(manual))) {
                         const lName = (window.getLeaveName && window.getLeaveName(manual)) || manual;
                         if (lName === '遲到') {
                             rowSubmitted++;
                             stats.submitted++;
                             isMissing = false;
+                            itemOutcome = 'submitted';
                         } else if (lName === '曠課') {
                             rowMissing++;
                             stats.missing++;
+                            itemOutcome = 'missing';
                         } else {
                             rowExcused++;
                             stats.excused++;
                             isMissing = false;
+                            itemOutcome = 'excused';
                         }
                     } else if (manual === '缺交' || manual === '未交' || manual === '沒帶' || manual === 'missing') {
                         rowMissing++;
                         stats.missing++;
+                        itemOutcome = 'missing';
                     } else if (isRecLateRaw || (dueInfo.shiftedFromLeave && effectiveDueEnd && scanInfo.date && scanInfo.date.getTime() > effectiveDueEnd.getTime())) {
                         // 若該生原應交日請假，且於返校當日內即繳交，自動平反為準時繳交
                         if (dueInfo.shiftedFromLeave && effectiveDueEnd && scanInfo.date && scanInfo.date.getTime() <= effectiveDueEnd.getTime()) {
                             rowSubmitted++;
                             stats.submitted++;
                             isMissing = false;
+                            itemOutcome = 'submitted';
                         } else {
                             rowLate++;
                             stats.late++;
                             isMissing = false;
+                            itemOutcome = 'late';
                             if (effectiveDueEnd && scanInfo.date) {
                                 const delayMs = scanInfo.date.getTime() - effectiveDueEnd.getTime();
                                 if (delayMs > 2 * 24 * 60 * 60 * 1000) {
@@ -1201,11 +1354,15 @@ function generateReport() {
                         rowSubmitted++;
                         stats.submitted++;
                         isMissing = false;
+                        itemOutcome = 'submitted';
                     }
                 } else {
                     rowMissing++;
                     stats.missing++;
+                    itemOutcome = 'missing';
                 }
+
+                recordToMonthlyBucket(bucketDateObj, itemOutcome);
 
                 if (isMissing) {
                     missingDetails.push(nn || '無範圍');
@@ -1460,11 +1617,87 @@ function generateReport() {
             `;
         }
 
+        let monthlyHistoryBlock = '';
+        if (includeMonthlyHistory) {
+            const sortedMonths = Object.keys(monthlyBuckets).sort().filter(ym => {
+                const b = monthlyBuckets[ym];
+                return Math.max(0, b.total - b.excused) > 0;
+            });
+            if (sortedMonths.length > 0) {
+                let prevOnTimeRate = null;
+                const monthlyRowsHtml = sortedMonths.map(ym => {
+                    const b = monthlyBuckets[ym];
+                    const eff = Math.max(0, b.total - b.excused);
+                    const mOnTime = eff > 0 ? Math.round((b.submitted / eff) * 1000) / 10 : null;
+                    const mLate = eff > 0 ? Math.round((b.late / eff) * 1000) / 10 : null;
+                    const mSubmit = eff > 0 ? Math.round(((b.submitted + b.late) / eff) * 1000) / 10 : null;
+
+                    const improved = (prevOnTimeRate !== null && mOnTime !== null && mOnTime > prevOnTimeRate);
+                    prevOnTimeRate = mOnTime;
+
+                    const onTimePill = mOnTime === null ? 'pill-neutral' : (mOnTime >= 85 ? 'pill-green' : (mOnTime >= 65 ? 'pill-amber' : 'pill-rose'));
+                    const latePill = (mLate !== null && mLate > 0) ? 'pill-amber' : 'pill-neutral';
+                    const barColor = mOnTime >= 85 ? '#16a34a' : (mOnTime >= 65 ? '#d97706' : '#e11d48');
+                    const [yy, mm] = ym.split('-');
+
+                    return `
+                        <tr>
+                            <td class="text-center nowrap" style="font-weight:700; color:#1e293b;">${yy}年 ${mm}月</td>
+                            <td class="text-center nowrap">${eff}</td>
+                            <td class="text-center nowrap" style="color:#15803d; font-weight:700;">${b.submitted}</td>
+                            <td class="text-center nowrap" style="color:${b.late > 0 ? '#b45309' : '#a8a29e'}; font-weight:${b.late > 0 ? '700' : '400'};">${b.late}</td>
+                            <td class="text-center nowrap" style="color:${b.missing > 0 ? '#be123c' : '#a8a29e'}; font-weight:${b.missing > 0 ? '700' : '400'};">${b.missing}</td>
+                            <td class="text-center nowrap">
+                                <span class="monthly-bar-wrap">
+                                    <span class="monthly-mini-bar"><span class="monthly-mini-fill" style="width:${mOnTime || 0}%; background:${barColor};"></span></span>
+                                    <span class="rate-pill ${onTimePill}">${formatRatePct(mOnTime)}</span>
+                                    ${improved ? '<span class="trend-up-tag">↗</span>' : ''}
+                                </span>
+                            </td>
+                            <td class="text-center nowrap"><span class="rate-pill ${latePill}">${formatRatePct(mLate)}</span></td>
+                            <td class="text-center nowrap" style="font-weight:700; color:#1d4ed8;">${formatRatePct(mSubmit)}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                const rangeDisplay = (monthlyStartVal && monthlyEndVal)
+                    ? `${monthlyStartVal.replace('-', '/')} ～ ${monthlyEndVal.replace('-', '/')}`
+                    : `${sortedMonths[0].replace('-', '/')} ～ ${sortedMonths[sortedMonths.length - 1].replace('-', '/')}`;
+
+                monthlyHistoryBlock = `
+                    <div class="monthly-card">
+                        <div class="monthly-card-header">
+                            <span class="monthly-card-title">📈 歷月繳交率紀錄</span>
+                            <span class="monthly-card-range">統計月份：${escapeReportHtml(rangeDisplay)}</span>
+                        </div>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th class="text-center">月份</th>
+                                    <th class="text-center">應交</th>
+                                    <th class="text-center">準時</th>
+                                    <th class="text-center">遲交</th>
+                                    <th class="text-center">${isWarmStyle ? '待補交' : '缺交'}</th>
+                                    <th class="text-center">準時率</th>
+                                    <th class="text-center">遲交率</th>
+                                    <th class="text-center">總繳交率</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${monthlyRowsHtml}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+        }
+
         printHTML += `
             <div class="page">
                 ${headerBlock}
                 ${kpiBlock}
                 ${encourageBlock}
+                ${monthlyHistoryBlock}
 
                 <div class="table-wrap">
                     <table>
