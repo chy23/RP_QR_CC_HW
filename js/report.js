@@ -1013,6 +1013,31 @@ function generateReport() {
         return `${val.toFixed(1)}%`;
     }
 
+    // 準時率色彩門檻：>=90% 綠、<90% 黃、<80% 紅
+    function getOnTimeVisual(rate) {
+        if (rate === null || rate === undefined || isNaN(rate)) {
+            return { pill: 'pill-neutral', text: '#78716c', bar: '#a8a29e', card: '' };
+        }
+        if (rate < 80) {
+            return { pill: 'pill-rose', text: '#be123c', bar: '#e11d48', card: 'missing' };
+        }
+        if (rate < 90) {
+            return { pill: 'pill-amber', text: '#b45309', bar: '#d97706', card: 'late' };
+        }
+        return { pill: 'pill-green', text: '#15803d', bar: '#16a34a', card: 'ontime' };
+    }
+
+    // 遲交率色彩門檻：<=10% 中性、>10% 黃、>20% 紅
+    function getLateVisual(rate) {
+        if (rate === null || rate === undefined || isNaN(rate) || rate <= 10) {
+            return { pill: 'pill-neutral', text: '#57534e', bar: '#94a3b8', card: '' };
+        }
+        if (rate > 20) {
+            return { pill: 'pill-rose', text: '#be123c', bar: '#e11d48', card: 'missing' };
+        }
+        return { pill: 'pill-amber', text: '#b45309', bar: '#d97706', card: 'late' };
+    }
+
     function formatReportDateYMD(d) {
         if (!d || isNaN(d.getTime())) return '';
         const y = d.getFullYear();
@@ -1395,8 +1420,10 @@ function generateReport() {
                 perfectItems.push(`${t.subject} ${t.name}`);
             }
 
-            const onTimePillClass = onTimeRateNum === null ? 'pill-neutral' : (onTimeRateNum >= 85 ? 'pill-green' : (onTimeRateNum >= 65 ? 'pill-amber' : 'pill-rose'));
-            const latePillClass = (lateRateNum !== null && lateRateNum > 0) ? 'pill-amber' : 'pill-neutral';
+            const onTimeVis = getOnTimeVisual(onTimeRateNum);
+            const lateVis = getLateVisual(lateRateNum);
+            const onTimePillClass = onTimeVis.pill;
+            const latePillClass = lateVis.pill;
 
             const onTimeRateText = formatRatePct(onTimeRateNum);
             const lateRateText = formatRatePct(lateRateNum);
@@ -1525,19 +1552,22 @@ function generateReport() {
                 </div>
             `;
 
+        const totalOnTimeVis = getOnTimeVisual(totalOnTimeRate);
+        const totalLateVis = getLateVisual(totalLateRate);
+
         const kpiBlock = `
             <div class="kpi-grid">
-                <div class="kpi-card ontime">
+                <div class="kpi-card ${totalOnTimeVis.card}">
                     <div class="kpi-label">準時率</div>
-                    <div class="kpi-value" style="color:#15803d;">${totalOnTimeRateStr}</div>
+                    <div class="kpi-value" style="color:${totalOnTimeVis.text};">${totalOnTimeRateStr}</div>
                     <div class="kpi-sub">準時完成 ${stats.submitted} / ${effectiveStatsTotal} 項</div>
-                    <div class="progress-track"><div class="progress-fill" style="width:${totalOnTimeRate}%; background:#16a34a;"></div></div>
+                    <div class="progress-track"><div class="progress-fill" style="width:${totalOnTimeRate}%; background:${totalOnTimeVis.bar};"></div></div>
                 </div>
-                <div class="kpi-card late">
+                <div class="kpi-card ${totalLateVis.card}">
                     <div class="kpi-label">遲交率</div>
-                    <div class="kpi-value" style="color:${totalLateRate > 0 ? '#b45309' : '#78716c'};">${totalLateRateStr}</div>
+                    <div class="kpi-value" style="color:${totalLateVis.text};">${totalLateRateStr}</div>
                     <div class="kpi-sub">稍晚繳交 ${stats.late} 次</div>
-                    <div class="progress-track"><div class="progress-fill" style="width:${totalLateRate}%; background:#d97706;"></div></div>
+                    <div class="progress-track"><div class="progress-fill" style="width:${totalLateRate}%; background:${totalLateVis.bar};"></div></div>
                 </div>
                 <div class="kpi-card submit">
                     <div class="kpi-label">總繳交率</div>
@@ -1635,9 +1665,11 @@ function generateReport() {
                     const improved = (prevOnTimeRate !== null && mOnTime !== null && mOnTime > prevOnTimeRate);
                     prevOnTimeRate = mOnTime;
 
-                    const onTimePill = mOnTime === null ? 'pill-neutral' : (mOnTime >= 85 ? 'pill-green' : (mOnTime >= 65 ? 'pill-amber' : 'pill-rose'));
-                    const latePill = (mLate !== null && mLate > 0) ? 'pill-amber' : 'pill-neutral';
-                    const barColor = mOnTime >= 85 ? '#16a34a' : (mOnTime >= 65 ? '#d97706' : '#e11d48');
+                    const mOnTimeVis = getOnTimeVisual(mOnTime);
+                    const mLateVis = getLateVisual(mLate);
+                    const onTimePill = mOnTimeVis.pill;
+                    const latePill = mLateVis.pill;
+                    const barColor = mOnTimeVis.bar;
                     const [yy, mm] = ym.split('-');
 
                     return `
