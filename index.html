@@ -545,11 +545,23 @@
                 <button onclick="closeChangelogModal()" class="text-white hover:bg-white/20 w-8 h-8 flex items-center justify-center rounded-full text-2xl transition-colors active:scale-95 active:opacity-80">&times;</button>
             </div>
             <div class="p-6 overflow-y-auto space-y-6 text-sm text-gray-700">
+                <!-- Ver 3.6.2 (全部期間匯出支援歷月繳交率紀錄) -->
+                <div class="border-l-4 border-sky-600 pl-4 py-1 mb-4">
+                    <div class="flex items-center justify-between font-bold text-gray-900 text-base mb-1">
+                        <span class="text-sky-700">Ver. 3.6.2 (個人報表「全部期間」新增歷月繳交率紀錄與趨勢版)</span>
+                        <span class="text-xs bg-sky-100 text-sky-800 px-2 py-0.5 rounded font-mono">2026/12/17 (最新發布)</span>
+                    </div>
+                    <ul class="list-disc list-inside space-y-1 text-gray-600">
+                        <li><strong>📈 全部期間匯出新增「歷月繳交率紀錄」：</strong>於「7. 個人繳交狀況報表」選擇「全部期間」時，可勾選呈現歷月繳交率紀錄並自由設定<strong>起始月份 ～ 結束月份</strong>。</li>
+                        <li><strong>📊 作業明細表上方呈現逐月表現與進步趨勢：</strong>逐月列出應交、準時、遲交、待補交及<strong>歷月準時率、遲交率、總繳交率</strong>，搭配迷你進度條與準時率進步標記（<code>↗</code>），並 100% 沿用聯絡簿請假返校日順延規則。</li>
+                    </ul>
+                </div>
+
                 <!-- Ver 3.6.1 (個人報表時間區段篩選與聯絡簿返校遲交計算升級) -->
                 <div class="border-l-4 border-teal-600 pl-4 py-1 mb-4">
                     <div class="flex items-center justify-between font-bold text-gray-900 text-base mb-1">
                         <span class="text-teal-700">Ver. 3.6.1 (個人報表時間區段篩選、聯絡簿請假返校起算與備註編輯版)</span>
-                        <span class="text-xs bg-teal-100 text-teal-800 px-2 py-0.5 rounded font-mono">2026/12/15 (最新發布)</span>
+                        <span class="text-xs bg-teal-100 text-teal-800 px-2 py-0.5 rounded font-mono">2026/12/15</span>
                     </div>
                     <ul class="list-disc list-inside space-y-1 text-gray-600">
                         <li><strong>📅 「7. 個人繳交狀況報表」新增統計時間區段篩選：</strong>支援「全部期間」、「📆 指定日期時段（起迄日）」與「☑️ 勾選月份（自動掃描現有月份）」三種模式，切換即時重算並自動於通知單表頭印出統計區間／月份。</li>
@@ -1005,7 +1017,7 @@
             <div class="w-full text-center mt-1 md:mt-0">
                 <h1 class="text-2xl md:text-3xl font-bold text-slate-900 flex justify-center items-center gap-2 flex-wrap">
                     <svg class="w-7 h-7 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm14 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>
-                    <span>QRcode自動清點作業系統</span> <span id="version-display" class="text-lg font-bold tracking-tight text-slate-500" data-version="3.6.1">Ver. 3.6.1</span>
+                    <span>QRcode自動清點作業系統</span> <span id="version-display" class="text-lg font-bold tracking-tight text-slate-500" data-version="3.6.2">Ver. 3.6.2</span>
                     <script>
                         (function() {
                             const isBeta = window.location.pathname.includes('/beta/');
@@ -1761,6 +1773,20 @@
                     </div>
                 </div>
 
+                <!-- 全部期間專屬：歷月繳交率紀錄設定 -->
+                <div id="report-period-all-panel" class="pt-2 border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer select-none bg-white border border-slate-200 px-3 py-1.5 rounded-xl hover:bg-amber-50/70 transition-colors self-start sm:self-auto">
+                        <input type="checkbox" id="report-include-monthly" onchange="toggleReportMonthlyOptions()" class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500">
+                        <span>📈 呈現「歷月繳交率紀錄」（顯示於作業明細表上方）</span>
+                    </label>
+                    <div id="report-monthly-range-wrap" class="hidden flex-wrap items-center gap-2 text-xs">
+                        <span class="font-bold text-slate-600">歷月範圍：</span>
+                        <select id="report-monthly-start" onchange="onReportMonthlyRangeChanged()" class="border border-slate-300 bg-white rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-amber-400 outline-none cursor-pointer tabular-nums"></select>
+                        <span class="text-slate-400 font-bold">～</span>
+                        <select id="report-monthly-end" onchange="onReportMonthlyRangeChanged()" class="border border-slate-300 bg-white rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-amber-400 outline-none cursor-pointer tabular-nums"></select>
+                    </div>
+                </div>
+
                 <!-- 指定日期時段 -->
                 <div id="report-period-range-panel" class="hidden flex-wrap items-center gap-2.5 pt-2 border-t border-slate-200/80">
                     <div class="flex items-center gap-2">
@@ -2408,7 +2434,7 @@
     <script src="js/scanner.js?v=1792541300"></script>
     <script src="js/LineHubClient.js?v=1793260000"></script>
     <script src="js/export.js?v=1792641000"></script>
-    <script src="js/report.js?v=1797300000"></script>
+    <script src="js/report.js?v=1797500000"></script>
     <script src="js/reminders.js?v=1792304000"></script>
     <script src="js/main.js?v=1792304000"></script>
 
