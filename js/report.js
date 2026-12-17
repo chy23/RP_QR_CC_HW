@@ -631,20 +631,43 @@ function generateReport() {
                 .kpi-card {
                     border-radius: 11px;
                     padding: 10px 12px;
-                    border: 1px solid #e7e5e4;
+                    border: 1px solid #d6d3d1;
                     background: #fafaf9;
                 }
-                .kpi-card.ontime { background: #f0fdf4; border-color: #bbf7d0; }
-                .kpi-card.late { background: #fffbeb; border-color: #fde68a; }
-                .kpi-card.submit { background: #eff6ff; border-color: #bfdbfe; }
-                .kpi-card.missing { background: #fff1f2; border-color: #fecdd3; }
-                .kpi-card.perfect { background: #ecfdf5; border-color: #a7f3d0; }
+                .kpi-card.ontime { background: #f0fdf4; border: 1px solid #86efac; }
+                .kpi-card.late { background: #fffbeb; border: 1.5px dashed #b45309; }
+                .kpi-card.submit { background: #eff6ff; border: 1px solid #93c5fd; }
+                .kpi-card.missing { background: #fff1f2; border: 2px solid #9f1239; }
+                .kpi-card.perfect { background: #ecfdf5; border: 1px solid #6ee7b7; }
+                .kpi-head-row {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    gap: 4px;
+                    margin-bottom: 3px;
+                }
                 .kpi-label {
                     font-size: 8.5pt;
                     font-weight: 700;
                     letter-spacing: 0.02em;
                     color: #57534e;
-                    margin-bottom: 3px;
+                }
+                .kpi-bw-tag {
+                    font-size: 7pt;
+                    font-weight: 800;
+                    padding: 0px 5px;
+                    border-radius: 999px;
+                    white-space: nowrap;
+                }
+                .kpi-bw-warn {
+                    border: 1px dashed #92400e;
+                    color: #92400e;
+                    background: rgba(255, 255, 255, 0.85);
+                }
+                .kpi-bw-alert {
+                    background: #1c1917;
+                    color: #ffffff;
+                    border: 1px solid #1c1917;
                 }
                 .kpi-value {
                     font-size: 17pt;
@@ -780,13 +803,27 @@ function generateReport() {
                     border-radius: 999px;
                     font-size: 8.5pt;
                     font-weight: 700;
-                    min-width: 40px;
+                    min-width: 44px;
                     text-align: center;
                 }
-                .pill-green { background: #dcfce7; color: #166534; }
-                .pill-amber { background: #fef3c7; color: #92400e; }
-                .pill-rose { background: #ffe4e6; color: #9f1239; }
-                .pill-neutral { background: #f5f5f4; color: #78716c; font-weight: 500; }
+                .pill-green { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+                .pill-amber { background: #fef3c7; color: #92400e; border: 1.2px dashed #b45309; }
+                .pill-rose { background: #ffe4e6; color: #9f1239; border: 1.8px solid #9f1239; font-weight: 800; text-decoration: underline; text-underline-offset: 2px; }
+                .pill-neutral { background: #f5f5f4; color: #57534e; font-weight: 500; border: 1px solid transparent; }
+                .bw-legend {
+                    font-size: 7.8pt;
+                    color: #57534e;
+                    margin-bottom: 8px;
+                    display: flex;
+                    flex-wrap: wrap;
+                    align-items: center;
+                    gap: 10px;
+                }
+                .bw-legend-item {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 4px;
+                }
 
                 .all-done-tag {
                     color: #15803d;
@@ -1013,29 +1050,45 @@ function generateReport() {
         return `${val.toFixed(1)}%`;
     }
 
-    // 準時率色彩門檻：>=90% 綠、<90% 黃、<80% 紅
+    // 準時率色彩與黑白雙重辨識門檻：>=90% 綠(無符號)、<90% 黃(▲虛線框)、<80% 紅(●粗框底線)
     function getOnTimeVisual(rate) {
         if (rate === null || rate === undefined || isNaN(rate)) {
-            return { pill: 'pill-neutral', text: '#78716c', bar: '#a8a29e', card: '' };
+            return { pill: 'pill-neutral', text: '#78716c', bar: '#a8a29e', card: '', symbol: '', kpiBadge: '' };
         }
         if (rate < 80) {
-            return { pill: 'pill-rose', text: '#be123c', bar: '#e11d48', card: 'missing' };
+            return {
+                pill: 'pill-rose', text: '#be123c', bar: '#1c1917', card: 'missing',
+                symbol: '● ',
+                kpiBadge: '<span class="kpi-bw-tag kpi-bw-alert">● 請關注</span>'
+            };
         }
         if (rate < 90) {
-            return { pill: 'pill-amber', text: '#b45309', bar: '#d97706', card: 'late' };
+            return {
+                pill: 'pill-amber', text: '#b45309', bar: 'repeating-linear-gradient(45deg,#b45309,#b45309 3px,#fcd34d 3px,#fcd34d 6px)', card: 'late',
+                symbol: '▲ ',
+                kpiBadge: '<span class="kpi-bw-tag kpi-bw-warn">▲ 需留意</span>'
+            };
         }
-        return { pill: 'pill-green', text: '#15803d', bar: '#16a34a', card: 'ontime' };
+        return { pill: 'pill-green', text: '#15803d', bar: '#16a34a', card: 'ontime', symbol: '', kpiBadge: '' };
     }
 
-    // 遲交率色彩門檻：<=10% 中性、>10% 黃、>20% 紅
+    // 遲交率色彩與黑白雙重辨識門檻：<=10% 中性(無符號)、>10% 黃(▲虛線框)、>20% 紅(●粗框底線)
     function getLateVisual(rate) {
         if (rate === null || rate === undefined || isNaN(rate) || rate <= 10) {
-            return { pill: 'pill-neutral', text: '#57534e', bar: '#94a3b8', card: '' };
+            return { pill: 'pill-neutral', text: '#57534e', bar: '#94a3b8', card: '', symbol: '', kpiBadge: '' };
         }
         if (rate > 20) {
-            return { pill: 'pill-rose', text: '#be123c', bar: '#e11d48', card: 'missing' };
+            return {
+                pill: 'pill-rose', text: '#be123c', bar: '#1c1917', card: 'missing',
+                symbol: '● ',
+                kpiBadge: '<span class="kpi-bw-tag kpi-bw-alert">● 請關注</span>'
+            };
         }
-        return { pill: 'pill-amber', text: '#b45309', bar: '#d97706', card: 'late' };
+        return {
+            pill: 'pill-amber', text: '#b45309', bar: 'repeating-linear-gradient(45deg,#b45309,#b45309 3px,#fcd34d 3px,#fcd34d 6px)', card: 'late',
+            symbol: '▲ ',
+            kpiBadge: '<span class="kpi-bw-tag kpi-bw-warn">▲ 需留意</span>'
+        };
     }
 
     function formatReportDateYMD(d) {
@@ -1441,8 +1494,8 @@ function generateReport() {
                     <td class="text-center nowrap" style="color:#15803d; font-weight:700;">${rowSubmitted}</td>
                     <td class="text-center nowrap" style="color:${rowLate > 0 ? '#b45309' : '#a8a29e'}; font-weight:${rowLate > 0 ? '700' : '400'};">${rowLate}</td>
                     <td class="text-center nowrap" style="color:${rowMissing > 0 ? '#be123c' : '#a8a29e'}; font-weight:${rowMissing > 0 ? '700' : '400'};">${rowMissing}</td>
-                    <td class="text-center nowrap"><span class="rate-pill ${onTimePillClass}">${onTimeRateText}</span></td>
-                    <td class="text-center nowrap"><span class="rate-pill ${latePillClass}">${lateRateText}</span></td>
+                    <td class="text-center nowrap"><span class="rate-pill ${onTimePillClass}">${onTimeVis.symbol}${onTimeRateText}</span></td>
+                    <td class="text-center nowrap"><span class="rate-pill ${latePillClass}">${lateVis.symbol}${lateRateText}</span></td>
                     <td class="text-center nowrap" style="font-weight:700; color:#334155;">${submitRateText}</td>
                     <td>${missingCellHtml}</td>
                 </tr>
@@ -1558,25 +1611,25 @@ function generateReport() {
         const kpiBlock = `
             <div class="kpi-grid">
                 <div class="kpi-card ${totalOnTimeVis.card}">
-                    <div class="kpi-label">準時率</div>
+                    <div class="kpi-head-row"><span class="kpi-label">準時率</span>${totalOnTimeVis.kpiBadge}</div>
                     <div class="kpi-value" style="color:${totalOnTimeVis.text};">${totalOnTimeRateStr}</div>
                     <div class="kpi-sub">準時完成 ${stats.submitted} / ${effectiveStatsTotal} 項</div>
                     <div class="progress-track"><div class="progress-fill" style="width:${totalOnTimeRate}%; background:${totalOnTimeVis.bar};"></div></div>
                 </div>
                 <div class="kpi-card ${totalLateVis.card}">
-                    <div class="kpi-label">遲交率</div>
+                    <div class="kpi-head-row"><span class="kpi-label">遲交率</span>${totalLateVis.kpiBadge}</div>
                     <div class="kpi-value" style="color:${totalLateVis.text};">${totalLateRateStr}</div>
                     <div class="kpi-sub">稍晚繳交 ${stats.late} 次</div>
                     <div class="progress-track"><div class="progress-fill" style="width:${totalLateRate}%; background:${totalLateVis.bar};"></div></div>
                 </div>
                 <div class="kpi-card submit">
-                    <div class="kpi-label">總繳交率</div>
+                    <div class="kpi-head-row"><span class="kpi-label">總繳交率</span></div>
                     <div class="kpi-value" style="color:#1d4ed8;">${totalSubmitRateStr}</div>
                     <div class="kpi-sub">累計繳交 ${stats.submitted + stats.late} 項</div>
                     <div class="progress-track"><div class="progress-fill" style="width:${totalSubmitRate}%; background:#2563eb;"></div></div>
                 </div>
                 <div class="kpi-card ${stats.missing === 0 ? 'perfect' : 'missing'}">
-                    <div class="kpi-label">${isWarmStyle ? '待補交項目' : '缺交 / 沒帶'}</div>
+                    <div class="kpi-head-row"><span class="kpi-label">${isWarmStyle ? '待補交項目' : '缺交 / 沒帶'}</span>${stats.missing > 0 ? '<span class="kpi-bw-tag kpi-bw-alert">● 待補齊</span>' : ''}</div>
                     <div class="kpi-value" style="color:${stats.missing === 0 ? '#15803d' : '#be123c'};">${stats.missing === 0 ? '0 項' : `${stats.missing} 項`}</div>
                     <div class="kpi-sub">${stats.missing === 0 ? '🎉 全數完成好棒！' : `占比 ${totalMissingRateStr}${stats.returned > 0 ? ` · 退回${stats.returned}` : ''}`}</div>
                     <div class="progress-track"><div class="progress-fill" style="width:${stats.missing === 0 ? 100 : totalMissingRate}%; background:${stats.missing === 0 ? '#10b981' : '#e11d48'};"></div></div>
@@ -1682,11 +1735,11 @@ function generateReport() {
                             <td class="text-center nowrap">
                                 <span class="monthly-bar-wrap">
                                     <span class="monthly-mini-bar"><span class="monthly-mini-fill" style="width:${mOnTime || 0}%; background:${barColor};"></span></span>
-                                    <span class="rate-pill ${onTimePill}">${formatRatePct(mOnTime)}</span>
+                                    <span class="rate-pill ${onTimePill}">${mOnTimeVis.symbol}${formatRatePct(mOnTime)}</span>
                                     ${improved ? '<span class="trend-up-tag">↗</span>' : ''}
                                 </span>
                             </td>
-                            <td class="text-center nowrap"><span class="rate-pill ${latePill}">${formatRatePct(mLate)}</span></td>
+                            <td class="text-center nowrap"><span class="rate-pill ${latePill}">${mLateVis.symbol}${formatRatePct(mLate)}</span></td>
                             <td class="text-center nowrap" style="font-weight:700; color:#1d4ed8;">${formatRatePct(mSubmit)}</td>
                         </tr>
                     `;
@@ -1729,6 +1782,12 @@ function generateReport() {
                 ${headerBlock}
                 ${kpiBlock}
                 ${encourageBlock}
+                <div class="bw-legend">
+                    <span style="font-weight:700; color:#44403c;">圖示說明：</span>
+                    <span class="bw-legend-item"><span class="rate-pill pill-amber" style="min-width:auto; padding:0 5px; font-size:7.5pt;">▲ 虛線框</span> 準時率 &lt;90% 或 遲交率 &gt;10%（需留意）</span>
+                    <span class="bw-legend-item"><span class="rate-pill pill-rose" style="min-width:auto; padding:0 5px; font-size:7.5pt;">● 粗框底線</span> 準時率 &lt;80% 或 遲交率 &gt;20%（請加強關注）</span>
+                </div>
+
                 ${monthlyHistoryBlock}
 
                 <div class="table-wrap">
