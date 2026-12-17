@@ -1050,7 +1050,7 @@ function generateReport() {
         return `${val.toFixed(1)}%`;
     }
 
-    // 準時率色彩與黑白雙重辨識門檻：>=90% 綠(無符號)、<90% 黃(▲虛線框)、<80% 紅(●粗框底線)
+    // 準時率色彩與黑白雙重辨識門檻：>=90% 綠(無符號)、<90% 黃(▲虛線框)、<80% 紅(★粗框底線)
     function getOnTimeVisual(rate) {
         if (rate === null || rate === undefined || isNaN(rate)) {
             return { pill: 'pill-neutral', text: '#78716c', bar: '#a8a29e', card: '', symbol: '', kpiBadge: '' };
@@ -1058,8 +1058,8 @@ function generateReport() {
         if (rate < 80) {
             return {
                 pill: 'pill-rose', text: '#be123c', bar: '#1c1917', card: 'missing',
-                symbol: '● ',
-                kpiBadge: '<span class="kpi-bw-tag kpi-bw-alert">● 請關注</span>'
+                symbol: '★ ',
+                kpiBadge: '<span class="kpi-bw-tag kpi-bw-alert">★ 請加強關注</span>'
             };
         }
         if (rate < 90) {
@@ -1072,7 +1072,7 @@ function generateReport() {
         return { pill: 'pill-green', text: '#15803d', bar: '#16a34a', card: 'ontime', symbol: '', kpiBadge: '' };
     }
 
-    // 遲交率色彩與黑白雙重辨識門檻：<=10% 中性(無符號)、>10% 黃(▲虛線框)、>20% 紅(●粗框底線)
+    // 遲交率色彩與黑白雙重辨識門檻：<=10% 中性(無符號)、>10% 黃(▲虛線框)、>20% 紅(★粗框底線)
     function getLateVisual(rate) {
         if (rate === null || rate === undefined || isNaN(rate) || rate <= 10) {
             return { pill: 'pill-neutral', text: '#57534e', bar: '#94a3b8', card: '', symbol: '', kpiBadge: '' };
@@ -1080,8 +1080,8 @@ function generateReport() {
         if (rate > 20) {
             return {
                 pill: 'pill-rose', text: '#be123c', bar: '#1c1917', card: 'missing',
-                symbol: '● ',
-                kpiBadge: '<span class="kpi-bw-tag kpi-bw-alert">● 請關注</span>'
+                symbol: '★ ',
+                kpiBadge: '<span class="kpi-bw-tag kpi-bw-alert">★ 請加強關注</span>'
             };
         }
         return {
@@ -1629,7 +1629,7 @@ function generateReport() {
                     <div class="progress-track"><div class="progress-fill" style="width:${totalSubmitRate}%; background:#2563eb;"></div></div>
                 </div>
                 <div class="kpi-card ${stats.missing === 0 ? 'perfect' : 'missing'}">
-                    <div class="kpi-head-row"><span class="kpi-label">${isWarmStyle ? '待補交項目' : '缺交 / 沒帶'}</span>${stats.missing > 0 ? '<span class="kpi-bw-tag kpi-bw-alert">● 待補齊</span>' : ''}</div>
+                    <div class="kpi-head-row"><span class="kpi-label">${isWarmStyle ? '待補交項目' : '缺交 / 沒帶'}</span>${stats.missing > 0 ? '<span class="kpi-bw-tag kpi-bw-alert">★ 待補齊</span>' : ''}</div>
                     <div class="kpi-value" style="color:${stats.missing === 0 ? '#15803d' : '#be123c'};">${stats.missing === 0 ? '0 項' : `${stats.missing} 項`}</div>
                     <div class="kpi-sub">${stats.missing === 0 ? '🎉 全數完成好棒！' : `占比 ${totalMissingRateStr}${stats.returned > 0 ? ` · 退回${stats.returned}` : ''}`}</div>
                     <div class="progress-track"><div class="progress-fill" style="width:${stats.missing === 0 ? 100 : totalMissingRate}%; background:${stats.missing === 0 ? '#10b981' : '#e11d48'};"></div></div>
@@ -1785,7 +1785,7 @@ function generateReport() {
                 <div class="bw-legend">
                     <span style="font-weight:700; color:#44403c;">圖示說明：</span>
                     <span class="bw-legend-item"><span class="rate-pill pill-amber" style="min-width:auto; padding:0 5px; font-size:7.5pt;">▲ 虛線框</span> 準時率 &lt;90% 或 遲交率 &gt;10%（需留意）</span>
-                    <span class="bw-legend-item"><span class="rate-pill pill-rose" style="min-width:auto; padding:0 5px; font-size:7.5pt;">● 粗框底線</span> 準時率 &lt;80% 或 遲交率 &gt;20%（請加強關注）</span>
+                    <span class="bw-legend-item"><span class="rate-pill pill-rose" style="min-width:auto; padding:0 5px; font-size:7.5pt;">★ 粗框底線</span> 準時率 &lt;80% 或 遲交率 &gt;20%（請加強關注）</span>
                 </div>
 
                 ${monthlyHistoryBlock}
