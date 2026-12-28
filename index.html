@@ -200,7 +200,7 @@
             #main-tabs {
                 position: sticky !important;
                 top: 0.75rem;
-                z-index: 45;
+                z-index: 35;
                 backdrop-filter: blur(18px) saturate(170%);
                 -webkit-backdrop-filter: blur(18px) saturate(170%);
             }
@@ -301,12 +301,12 @@
         ::-webkit-scrollbar-thumb:hover {
             background: rgba(120, 113, 108, 0.45);
         }
-        /* 回到頂端浮動鈕 */
+        /* 回到頂端浮動鈕 (手機端放左下角，避免與待掃描懸浮膠囊重疊) */
         #scroll-top-btn {
             position: fixed;
-            right: 1.25rem;
-            bottom: max(1.25rem, env(safe-area-inset-bottom));
-            z-index: 48;
+            left: 1rem;
+            bottom: max(1rem, env(safe-area-inset-bottom));
+            z-index: 35;
             opacity: 0;
             pointer-events: none;
             transform: translateY(10px) scale(0.95);
@@ -316,6 +316,13 @@
             -webkit-backdrop-filter: blur(14px);
             border: 1px solid var(--border-subtle);
             box-shadow: 0 8px 24px -6px rgba(28, 25, 23, 0.18);
+        }
+        @media (min-width: 768px) {
+            #scroll-top-btn {
+                left: auto;
+                right: 1.25rem;
+                bottom: 1.25rem;
+            }
         }
         #scroll-top-btn.visible {
             opacity: 1;
@@ -720,16 +727,16 @@
                 <button onclick="closeChangelogModal()" class="text-white hover:bg-white/20 w-8 h-8 flex items-center justify-center rounded-full text-2xl transition-colors active:scale-95 active:opacity-80">&times;</button>
             </div>
             <div class="p-6 overflow-y-auto space-y-6 text-sm text-gray-700">
-                <!-- Ver 3.6.4 Beta (UI/UX Pro Max 視覺舒適度與護眼暖紙升級) -->
-                <div class="border-l-4 border-rose-500 pl-4 py-1 mb-4">
+                <!-- Ver 3.6.4 (UI/UX Pro Max 視覺舒適度與同色溫暖紙升級) -->
+                <div class="border-l-4 border-teal-600 pl-4 py-1 mb-4">
                     <div class="flex items-center justify-between font-bold text-gray-900 text-base mb-1">
-                        <span class="text-rose-700">Ver. 3.6.4 Beta (UI/UX Pro Max 護眼暖紙質與操作舒適度升級版)</span>
-                        <span class="text-xs bg-rose-100 text-rose-800 px-2 py-0.5 rounded font-mono">2026/12/29 (Beta 體驗版)</span>
+                        <span class="text-teal-700">Ver. 3.6.4 (UI/UX Pro Max 同色溫護眼暖紙質與操作舒適度升級版)</span>
+                        <span class="text-xs bg-teal-100 text-teal-800 px-2 py-0.5 rounded font-mono">2026/12/29 (最新發布)</span>
                     </div>
                     <ul class="list-disc list-inside space-y-1 text-gray-600">
-                        <li><strong>☕ 護眼暖紙質視覺系統（支援一鍵切換）：</strong>改採低眩光暖紙質底色與多層次柔和卡片陰影，減輕長時間盯看螢幕的疲勞；右上角新增「☕ 護眼暖紙 / ☀️ 清爽白底」一鍵切換並自動記憶偏好。</li>
-                        <li><strong>🧭 減噪化懸浮分頁導覽列與防重疊頂欄：</strong>統一非作用中分頁為沉穩中性色、突顯當前焦點分頁，並於桌機版啟用捲動跟隨毛玻璃分頁列；重構頂部標題列為彈性防重疊排版。</li>
-                        <li><strong>✨ 表格閱讀與細節打磨：</strong>全站表格導入等寬數字對齊（<code>tabular-nums</code>）與柔和滑過列高亮、柔和焦點光暈輸入框、極細捲軸及長頁面「↑ 回到頂端」浮動快捷鈕。</li>
+                        <li><strong>☕ 同色溫三層護眼暖紙質系統（支援一鍵切換）：</strong>改採低眩光暖亞麻畫布、象牙暖白主卡片與暖砂內層區塊，搭配柔和教育青綠說明條與焦點分頁，徹底消除冷白斷層；右上角新增「☕ 護眼暖紙 / ☀️ 清爽白底」一鍵切換並自動記憶偏好。</li>
+                        <li><strong>🧭 減噪化懸浮分頁導覽列與防重疊頂欄：</strong>統一非作用中分頁為沉穩中性色、突顯當前焦點分頁，並於桌機版啟用捲動跟隨毛玻璃分頁列；重構頂部標題列為彈性防重疊排版，未載入班級前自動隱藏空白班級標籤。</li>
+                        <li><strong>✨ 表格閱讀與細節打磨：</strong>全站表格導入等寬數字對齊（<code>tabular-nums</code>）與柔和滑過列高亮、柔和焦點光暈輸入框、極細捲軸及長頁面「↑ 頂端」浮動快捷鈕（手機端置於左下角防重疊）。</li>
                     </ul>
                 </div>
 
