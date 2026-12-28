@@ -99,29 +99,37 @@
     <style>
         :root {
             --font-system: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
-            /* UI/UX Pro Max: 護眼暖紙質視覺系統 (Warm Classroom Notebook) */
-            --canvas-bg: #f5f3ee;
-            --canvas-accent: radial-gradient(circle at 12% 0%, rgba(254, 243, 199, 0.45) 0%, rgba(245, 243, 238, 0) 42%),
-                             radial-gradient(circle at 88% 8%, rgba(219, 234, 254, 0.38) 0%, rgba(245, 243, 238, 0) 40%);
-            --surface-card: rgba(255, 255, 255, 0.96);
-            --surface-muted: #faf8f4;
-            --surface-glass: rgba(255, 254, 250, 0.84);
-            --tabs-track: rgba(231, 227, 219, 0.78);
-            --border-subtle: rgba(28, 25, 23, 0.09);
+            /* UI/UX Pro Max: 同色溫三層護眼暖紙質系統 (Warm Linen → Warm Ivory → Warm Sand) */
+            --canvas-bg: #f1ede6;
+            --canvas-accent: radial-gradient(circle at 12% 0%, rgba(253, 230, 138, 0.24) 0%, rgba(241, 237, 230, 0) 42%),
+                             radial-gradient(circle at 88% 6%, rgba(204, 251, 241, 0.25) 0%, rgba(241, 237, 230, 0) 40%);
+            --surface-card: #fbf9f5;
+            --surface-inner: #f4f0e8;
+            --surface-input: #fffdf9;
+            --surface-info: #eef6f4;
+            --surface-info-border: #0d9488;
+            --surface-glass: rgba(251, 249, 245, 0.86);
+            --tabs-track: rgba(232, 226, 216, 0.82);
+            --border-subtle: rgba(120, 113, 108, 0.16);
+            --border-hairline: rgba(120, 113, 108, 0.14);
             --ink-primary: #1c1917;
             --ink-secondary: #57534e;
-            --shadow-card: 0 1px 2px rgba(28, 25, 23, 0.04), 0 8px 24px -6px rgba(28, 25, 23, 0.06);
-            --shadow-glass: 0 4px 20px -4px rgba(28, 25, 23, 0.07), 0 1px 2px rgba(28, 25, 23, 0.04);
-            --row-hover: rgba(251, 191, 36, 0.08);
+            --shadow-card: 0 1px 2px rgba(41, 37, 36, 0.04), 0 10px 28px -8px rgba(41, 37, 36, 0.07);
+            --shadow-glass: 0 4px 20px -4px rgba(41, 37, 36, 0.07), 0 1px 2px rgba(41, 37, 36, 0.04);
+            --row-hover: rgba(217, 119, 6, 0.07);
         }
         html.theme-daylight {
             --canvas-bg: #f3f5f8;
-            --canvas-accent: radial-gradient(circle at 15% 0%, rgba(219, 234, 254, 0.45) 0%, rgba(243, 245, 248, 0) 45%);
-            --surface-card: rgba(255, 255, 255, 0.98);
-            --surface-muted: #f8fafc;
-            --surface-glass: rgba(255, 255, 255, 0.86);
+            --canvas-accent: radial-gradient(circle at 15% 0%, rgba(219, 234, 254, 0.42) 0%, rgba(243, 245, 248, 0) 45%);
+            --surface-card: #ffffff;
+            --surface-inner: #f8fafc;
+            --surface-input: #ffffff;
+            --surface-info: #eff6ff;
+            --surface-info-border: #3b82f6;
+            --surface-glass: rgba(255, 255, 255, 0.88);
             --tabs-track: rgba(226, 232, 240, 0.82);
             --border-subtle: rgba(15, 23, 42, 0.09);
+            --border-hairline: rgba(15, 23, 42, 0.08);
             --ink-primary: #0f172a;
             --ink-secondary: #475569;
             --row-hover: rgba(59, 130, 246, 0.06);
@@ -213,13 +221,51 @@
             border-color: rgba(29, 78, 216, 0.14) !important;
             box-shadow: 0 2px 8px -2px rgba(28, 25, 23, 0.12), 0 1px 2px rgba(28, 25, 23, 0.06) !important;
         }
-        /* 主內容分頁卡片：溫潤紙張層次 */
+        /* 主內容分頁卡片：同色溫溫潤紙張層次，消除刺眼純白斷層 */
         .tab-content {
             display: none;
             contain: content;
             background: var(--surface-card) !important;
             border: 1px solid var(--border-subtle) !important;
             box-shadow: var(--shadow-card) !important;
+        }
+        /* 讓分頁內部的灰底／白底／淺藍說明區全面融入同色溫護眼層次 */
+        html:not(.theme-daylight) .tab-content .bg-gray-50,
+        html:not(.theme-daylight) .tab-content .bg-slate-50 {
+            background-color: var(--surface-inner) !important;
+            border-color: var(--border-hairline) !important;
+        }
+        html:not(.theme-daylight) .tab-content .bg-gray-100 {
+            background-color: #ece7dd !important;
+            border-color: var(--border-hairline) !important;
+        }
+        html:not(.theme-daylight) .tab-content .bg-white {
+            background-color: var(--surface-input) !important;
+            border-color: var(--border-hairline) !important;
+        }
+        html:not(.theme-daylight) .tab-content .bg-blue-50 {
+            background-color: var(--surface-info) !important;
+            border-color: rgba(13, 148, 136, 0.25) !important;
+        }
+        html:not(.theme-daylight) .tab-content .border-blue-400 {
+            border-left-color: var(--surface-info-border) !important;
+        }
+        html:not(.theme-daylight) .tab-content .border-b,
+        html:not(.theme-daylight) .tab-content .border {
+            border-color: var(--border-hairline);
+        }
+        html:not(.theme-daylight) .tab-content input[type="text"],
+        html:not(.theme-daylight) .tab-content input[type="password"],
+        html:not(.theme-daylight) .tab-content input[type="date"],
+        html:not(.theme-daylight) .tab-content input[type="number"],
+        html:not(.theme-daylight) .tab-content select,
+        html:not(.theme-daylight) .tab-content textarea {
+            background-color: var(--surface-input);
+        }
+        html:not(.theme-daylight) #main-tabs .tab-btn.active {
+            background-color: var(--surface-input) !important;
+            color: #0f766e !important;
+            border-color: rgba(13, 148, 136, 0.2) !important;
         }
         .tab-content.active {
             display: block;
