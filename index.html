@@ -98,32 +98,75 @@
 
     <style>
         :root {
-            --font-system: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang TC", system-ui, sans-serif;
+            --font-system: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
+            /* UI/UX Pro Max: 護眼暖紙質視覺系統 (Warm Classroom Notebook) */
+            --canvas-bg: #f5f3ee;
+            --canvas-accent: radial-gradient(circle at 12% 0%, rgba(254, 243, 199, 0.45) 0%, rgba(245, 243, 238, 0) 42%),
+                             radial-gradient(circle at 88% 8%, rgba(219, 234, 254, 0.38) 0%, rgba(245, 243, 238, 0) 40%);
+            --surface-card: rgba(255, 255, 255, 0.96);
+            --surface-muted: #faf8f4;
+            --surface-glass: rgba(255, 254, 250, 0.84);
+            --tabs-track: rgba(231, 227, 219, 0.78);
+            --border-subtle: rgba(28, 25, 23, 0.09);
+            --ink-primary: #1c1917;
+            --ink-secondary: #57534e;
+            --shadow-card: 0 1px 2px rgba(28, 25, 23, 0.04), 0 8px 24px -6px rgba(28, 25, 23, 0.06);
+            --shadow-glass: 0 4px 20px -4px rgba(28, 25, 23, 0.07), 0 1px 2px rgba(28, 25, 23, 0.04);
+            --row-hover: rgba(251, 191, 36, 0.08);
+        }
+        html.theme-daylight {
+            --canvas-bg: #f3f5f8;
+            --canvas-accent: radial-gradient(circle at 15% 0%, rgba(219, 234, 254, 0.45) 0%, rgba(243, 245, 248, 0) 45%);
+            --surface-card: rgba(255, 255, 255, 0.98);
+            --surface-muted: #f8fafc;
+            --surface-glass: rgba(255, 255, 255, 0.86);
+            --tabs-track: rgba(226, 232, 240, 0.82);
+            --border-subtle: rgba(15, 23, 42, 0.09);
+            --ink-primary: #0f172a;
+            --ink-secondary: #475569;
+            --row-hover: rgba(59, 130, 246, 0.06);
         }
         html {
             -webkit-text-size-adjust: 100%;
+            scroll-behavior: smooth;
         }
         * {
             -webkit-tap-highlight-color: transparent;
         }
         body {
             font-family: var(--font-system);
-            background-color: #f4f5f7;
+            background-color: var(--canvas-bg);
+            background-image: var(--canvas-accent);
+            background-attachment: fixed;
+            color: var(--ink-primary);
+            line-height: 1.55;
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
             padding-top: env(safe-area-inset-top);
-            padding-bottom: max(2rem, env(safe-area-inset-bottom));
+            padding-bottom: max(2.5rem, env(safe-area-inset-bottom));
             padding-left: env(safe-area-inset-left);
             padding-right: env(safe-area-inset-right);
+            transition: background-color 0.25s ease, color 0.2s ease;
         }
         h1, h2, h3, h4 {
-            letter-spacing: -0.018em;
+            letter-spacing: -0.02em;
+            color: var(--ink-primary);
         }
         button, .touch-target {
-            transition: transform 0.12s cubic-bezier(0.3, 0, 0, 1), box-shadow 0.15s ease, background-color 0.15s ease, opacity 0.12s ease;
+            transition: transform 0.12s cubic-bezier(0.3, 0, 0, 1), box-shadow 0.18s ease, background-color 0.16s ease, border-color 0.16s ease, color 0.15s ease, opacity 0.12s ease;
         }
         button:active, .touch-target:active {
             transform: scale(0.97);
+        }
+        /* 柔和輸入框與焦點光暈，降低視覺壓迫感 */
+        input[type="text"], input[type="password"], input[type="date"], input[type="number"], select, textarea {
+            border-color: rgba(120, 113, 108, 0.24);
+            transition: border-color 0.16s ease, box-shadow 0.18s ease, background-color 0.16s ease;
+        }
+        input[type="text"]:focus, input[type="password"]:focus, input[type="date"]:focus, input[type="number"]:focus, select:focus, textarea:focus {
+            border-color: #3b82f6 !important;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16) !important;
+            outline: none;
         }
         /* iOS Safari 輸入框防自動放大 (小於16px會強制縮放) */
         @media screen and (max-width: 768px) {
@@ -131,16 +174,111 @@
                 font-size: 16px !important;
             }
         }
-        /* Apple HIG Vibrancy 半透明材質 */
+        /* Apple HIG / UI-UX Pro Max 半透明毛玻璃頂欄與卡片層次 */
         .apple-header-glass {
-            background: rgba(255, 255, 255, 0.82) !important;
-            backdrop-filter: blur(20px) saturate(180%);
-            -webkit-backdrop-filter: blur(20px) saturate(180%);
-            border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+            background: var(--surface-glass) !important;
+            backdrop-filter: blur(22px) saturate(180%);
+            -webkit-backdrop-filter: blur(22px) saturate(180%);
+            border: 1px solid var(--border-subtle) !important;
+            box-shadow: var(--shadow-glass) !important;
+        }
+        /* 減噪化分頁導覽列 (Desktop Sticky Frosted Segmented Control) */
+        #main-tabs {
+            background: var(--tabs-track) !important;
+            border: 1px solid var(--border-subtle) !important;
+            box-shadow: 0 2px 10px -2px rgba(28, 25, 23, 0.05);
+        }
+        @media (min-width: 768px) {
+            #main-tabs {
+                position: sticky !important;
+                top: 0.75rem;
+                z-index: 45;
+                backdrop-filter: blur(18px) saturate(170%);
+                -webkit-backdrop-filter: blur(18px) saturate(170%);
+            }
+        }
+        #main-tabs .tab-btn {
+            color: var(--ink-secondary) !important;
+            font-weight: 600 !important;
+            border: 1px solid transparent;
+        }
+        #main-tabs .tab-btn:hover:not(.active) {
+            background-color: rgba(255, 255, 255, 0.55) !important;
+            color: var(--ink-primary) !important;
+        }
+        #main-tabs .tab-btn.active {
+            background-color: #ffffff !important;
+            color: #1d4ed8 !important;
+            font-weight: 700 !important;
+            border-color: rgba(29, 78, 216, 0.14) !important;
+            box-shadow: 0 2px 8px -2px rgba(28, 25, 23, 0.12), 0 1px 2px rgba(28, 25, 23, 0.06) !important;
+        }
+        /* 主內容分頁卡片：溫潤紙張層次 */
+        .tab-content {
+            display: none;
+            contain: content;
+            background: var(--surface-card) !important;
+            border: 1px solid var(--border-subtle) !important;
+            box-shadow: var(--shadow-card) !important;
+        }
+        .tab-content.active {
+            display: block;
+            animation: comfortFadeIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes comfortFadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* 表格閱讀舒適度：等寬數字對齊 + 溫和滑過列高亮 */
+        table {
+            border-collapse: collapse;
+            font-variant-numeric: tabular-nums;
+        }
+        tbody tr {
+            transition: background-color 0.12s ease;
+        }
+        tbody tr:hover {
+            background-color: var(--row-hover);
+        }
+        /* 細緻無壓迫感捲軸 */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(120, 113, 108, 0.26);
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(120, 113, 108, 0.45);
+        }
+        /* 回到頂端浮動鈕 */
+        #scroll-top-btn {
+            position: fixed;
+            right: 1.25rem;
+            bottom: max(1.25rem, env(safe-area-inset-bottom));
+            z-index: 48;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(10px) scale(0.95);
+            transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease;
+            background: var(--surface-glass);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid var(--border-subtle);
+            box-shadow: 0 8px 24px -6px rgba(28, 25, 23, 0.18);
+        }
+        #scroll-top-btn.visible {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateY(0) scale(1);
         }
         /* Modal 毛玻璃背景 */
         .apple-modal-scrim {
-            background-color: rgba(0, 0, 0, 0.4) !important;
+            background-color: rgba(28, 25, 23, 0.42) !important;
             backdrop-filter: blur(12px) !important;
             -webkit-backdrop-filter: blur(12px) !important;
         }
@@ -184,26 +322,17 @@
             body.scanning-mode #main-header { display: none !important; }
             body.scanning-mode #main-tabs { display: none !important; }
         }
-        .tab-content { display: none; }
-        .tab-content.active { display: block; animation: fadeIn 0.2s ease-out; }
-        .tab-btn.active { background-color: #ffffff !important; color: #1d4ed8 !important; font-weight: 700 !important; box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1) !important; }
         #loading-overlay { display: none; }
         
         /* ===== 捲動效能與渲染優化 ===== */
         /* 將 sticky 元素提升到獨立的 GPU 合成層，避免捲動時整頁重繪卡頓 */
         .sticky { will-change: transform; transform: translateZ(0); }
         
-        /* 使用 contain: content 讓瀏覽器知道隱藏的分頁不需要計算排版 */
-        .tab-content { contain: content; }
-        
         /* 優化捲動容器的觸控與硬體加速 */
         .overflow-auto, .overflow-y-auto, .overflow-x-auto {
             -webkit-overflow-scrolling: touch;
             will-change: scroll-position;
         }
-
-        /* 讓統計表格更有效率的排版，避免大量儲存格造成的重算卡頓 */
-        table { border-collapse: collapse; }
         
         @keyframes fadeIn { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(200%); } }
@@ -545,11 +674,24 @@
                 <button onclick="closeChangelogModal()" class="text-white hover:bg-white/20 w-8 h-8 flex items-center justify-center rounded-full text-2xl transition-colors active:scale-95 active:opacity-80">&times;</button>
             </div>
             <div class="p-6 overflow-y-auto space-y-6 text-sm text-gray-700">
+                <!-- Ver 3.6.4 Beta (UI/UX Pro Max 視覺舒適度與護眼暖紙升級) -->
+                <div class="border-l-4 border-rose-500 pl-4 py-1 mb-4">
+                    <div class="flex items-center justify-between font-bold text-gray-900 text-base mb-1">
+                        <span class="text-rose-700">Ver. 3.6.4 Beta (UI/UX Pro Max 護眼暖紙質與操作舒適度升級版)</span>
+                        <span class="text-xs bg-rose-100 text-rose-800 px-2 py-0.5 rounded font-mono">2026/12/29 (Beta 體驗版)</span>
+                    </div>
+                    <ul class="list-disc list-inside space-y-1 text-gray-600">
+                        <li><strong>☕ 護眼暖紙質視覺系統（支援一鍵切換）：</strong>改採低眩光暖紙質底色與多層次柔和卡片陰影，減輕長時間盯看螢幕的疲勞；右上角新增「☕ 護眼暖紙 / ☀️ 清爽白底」一鍵切換並自動記憶偏好。</li>
+                        <li><strong>🧭 減噪化懸浮分頁導覽列與防重疊頂欄：</strong>統一非作用中分頁為沉穩中性色、突顯當前焦點分頁，並於桌機版啟用捲動跟隨毛玻璃分頁列；重構頂部標題列為彈性防重疊排版。</li>
+                        <li><strong>✨ 表格閱讀與細節打磨：</strong>全站表格導入等寬數字對齊（<code>tabular-nums</code>）與柔和滑過列高亮、柔和焦點光暈輸入框、極細捲軸及長頁面「↑ 回到頂端」浮動快捷鈕。</li>
+                    </ul>
+                </div>
+
                 <!-- Ver 3.6.3 (個人報表一鍵直接下載 PDF 與單頁 A4 自動適配) -->
                 <div class="border-l-4 border-emerald-600 pl-4 py-1 mb-4">
                     <div class="flex items-center justify-between font-bold text-gray-900 text-base mb-1">
                         <span class="text-emerald-700">Ver. 3.6.3 (個人報表一鍵直接下載 PDF 與精準單頁 A4 排版版)</span>
-                        <span class="text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-mono">2026/12/17 (最新發布)</span>
+                        <span class="text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-mono">2026/12/17</span>
                     </div>
                     <ul class="list-disc list-inside space-y-1 text-gray-600">
                         <li><strong>📥 新增「直接下載 PDF」一鍵按鈕：</strong>無須透過瀏覽器列印視窗切換印表機目的地，點一下立即產生並下載高畫質 PDF 檔（完整保留老師於預覽中修改的評語與備註文字）。</li>
@@ -1021,41 +1163,48 @@
         </div>
     </div>
 
-    <div class="max-w-7xl mx-auto p-4 relative">
-        <div id="main-header" class="apple-header-glass flex flex-col md:flex-row justify-between items-center mb-6 relative z-50 px-4 py-3 rounded-2xl shadow-xs">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 pt-4 pb-6 relative">
+        <div id="main-header" class="apple-header-glass flex flex-col lg:flex-row justify-between items-center gap-3 mb-5 relative z-50 px-4 sm:px-5 py-3.5 rounded-2xl">
             <!-- Mobile Hamburger Button (Apple HIG 44x44pt Target) -->
             <button id="mobile-menu-btn" onclick="toggleMobileMenu()" aria-label="切換導覽分頁選單" class="md:hidden absolute left-3 top-3 min-h-[44px] min-w-[44px] flex items-center justify-center p-2 text-slate-600 hover:text-blue-600 rounded-xl hover:bg-slate-100/80 transition-all duration-150 active:scale-95">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
             </button>
-            <div class="w-full text-center mt-1 md:mt-0">
-                <h1 class="text-2xl md:text-3xl font-bold text-slate-900 flex justify-center items-center gap-2 flex-wrap">
-                    <svg class="w-7 h-7 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm14 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>
-                    <span>QRcode自動清點作業系統</span> <span id="version-display" class="text-lg font-bold tracking-tight text-slate-500" data-version="3.6.3">Ver. 3.6.3</span>
+            <div class="w-full lg:w-auto text-center lg:text-left pl-10 pr-2 md:pl-0 md:pr-0">
+                <h1 class="text-xl sm:text-2xl font-bold text-slate-900 flex justify-center lg:justify-start items-center gap-2 flex-wrap">
+                    <span class="w-9 h-9 rounded-xl bg-blue-600/10 border border-blue-200/70 flex items-center justify-center flex-shrink-0">
+                        <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm14 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>
+                    </span>
+                    <span class="tracking-tight">QRcode自動清點作業系統</span>
+                    <span id="version-display" class="text-xs sm:text-sm font-bold tracking-tight text-slate-500 bg-slate-100/90 border border-slate-200/80 px-2.5 py-0.5 rounded-full" data-version="3.6.4">Ver. 3.6.4</span>
                     <script>
                         (function() {
                             const isBeta = window.location.pathname.includes('/beta/');
                             const span = document.getElementById('version-display');
                             const v = span.getAttribute('data-version');
                             if (isBeta) {
-                                span.textContent = 'Ver. ' + v + ' (Beta)';
-                                span.className = 'text-lg text-rose-500 font-bold tracking-tight';
+                                span.textContent = 'Ver. ' + v + ' Beta';
+                                span.className = 'text-xs sm:text-sm text-rose-700 bg-rose-50 border border-rose-200/80 px-2.5 py-0.5 rounded-full font-bold tracking-tight';
                             } else {
                                 span.textContent = 'Ver. ' + v;
-                                span.className = 'text-lg text-slate-500 font-bold tracking-tight';
+                                span.className = 'text-xs sm:text-sm text-slate-600 bg-slate-100 border border-slate-200/80 px-2.5 py-0.5 rounded-full font-bold tracking-tight';
                             }
                             document.title = 'QRcode自動清點作業系統 (' + span.textContent + ')';
                         })();
                     </script>
-                    <span id="header-class-info" class="text-xs md:text-sm font-semibold text-blue-700 bg-blue-50 border border-blue-200/60 px-3 py-1 rounded-full whitespace-nowrap"></span>
-                    <span id="header-sync-badge" onclick="handleSyncBadgeClick()" class="hidden items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full cursor-pointer transition-all active:scale-95 border whitespace-nowrap" title="點擊檢視雲端連線狀態與補傳離線紀錄"></span>
+                    <span id="header-class-info" class="text-xs sm:text-sm font-semibold text-blue-700 bg-blue-50/90 border border-blue-200/70 px-3 py-0.5 rounded-full whitespace-nowrap"></span>
+                    <span id="header-sync-badge" onclick="handleSyncBadgeClick()" class="hidden items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full cursor-pointer transition-all active:scale-95 border whitespace-nowrap" title="點擊檢視雲端連線狀態與補傳離線紀錄"></span>
                 </h1>
             </div>
-            <div class="mt-3 md:mt-0 flex items-center gap-2 md:absolute md:right-4 md:top-1/2 md:-translate-y-1/2">
-                <button onclick="openOnboardingModal()" class="min-h-[40px] flex items-center gap-1.5 text-xs md:text-sm bg-white/90 hover:bg-emerald-50 text-emerald-800 border border-emerald-200 px-3.5 py-2 rounded-xl shadow-xs transition-all hover:shadow cursor-pointer font-semibold active:scale-95">
+            <div class="flex items-center justify-center flex-wrap gap-2 flex-shrink-0">
+                <button type="button" id="btn-comfort-theme" onclick="toggleComfortTheme()" class="min-h-[38px] flex items-center gap-1.5 text-xs bg-amber-50/90 hover:bg-amber-100/90 text-amber-900 border border-amber-200/90 px-3 py-1.5 rounded-xl shadow-2xs transition-all cursor-pointer font-semibold active:scale-95" title="切換護眼暖紙質或清爽白底主題">
+                    <span id="comfort-theme-icon">☕</span>
+                    <span id="comfort-theme-text">護眼暖紙</span>
+                </button>
+                <button onclick="openOnboardingModal()" class="min-h-[38px] flex items-center gap-1.5 text-xs sm:text-sm bg-white/90 hover:bg-emerald-50 text-emerald-800 border border-emerald-200/90 px-3 py-1.5 rounded-xl shadow-2xs transition-all hover:shadow-xs cursor-pointer font-semibold active:scale-95">
                     <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                     使用教學
                 </button>
-                <button onclick="openChangelogModal()" class="min-h-[40px] flex items-center gap-1.5 text-xs md:text-sm bg-white/90 hover:bg-blue-50 text-blue-800 border border-blue-200 px-3.5 py-2 rounded-xl shadow-xs transition-all hover:shadow cursor-pointer font-semibold active:scale-95">
+                <button onclick="openChangelogModal()" class="min-h-[38px] flex items-center gap-1.5 text-xs sm:text-sm bg-white/90 hover:bg-blue-50 text-blue-800 border border-blue-200/90 px-3 py-1.5 rounded-xl shadow-2xs transition-all hover:shadow-xs cursor-pointer font-semibold active:scale-95">
                     <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                     更新紀錄
                 </button>
@@ -2549,5 +2698,55 @@ function doPost(e) {
             </div>
         </div>
     </div>
+
+    <!-- 回到頂端浮動鈕 (長列表捲動輔助) -->
+    <button type="button" id="scroll-top-btn" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" aria-label="回到頂端" class="no-print min-h-[42px] px-3.5 py-2 rounded-full text-xs font-bold text-slate-700 hover:text-blue-700 flex items-center gap-1.5 cursor-pointer active:scale-95">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7"></path></svg>
+        <span>頂端</span>
+    </button>
+
+    <script>
+        (function initBetaComfortUI() {
+            const THEME_KEY = 'rp_qr_comfort_theme';
+            function applyTheme(mode) {
+                const isDaylight = (mode === 'daylight');
+                document.documentElement.classList.toggle('theme-daylight', isDaylight);
+                const icon = document.getElementById('comfort-theme-icon');
+                const text = document.getElementById('comfort-theme-text');
+                const btn = document.getElementById('btn-comfort-theme');
+                if (icon) icon.textContent = isDaylight ? '☀️' : '☕';
+                if (text) text.textContent = isDaylight ? '清爽白底' : '護眼暖紙';
+                if (btn) {
+                    btn.className = isDaylight
+                        ? 'min-h-[38px] flex items-center gap-1.5 text-xs bg-sky-50/90 hover:bg-sky-100/90 text-sky-900 border border-sky-200/90 px-3 py-1.5 rounded-xl shadow-2xs transition-all cursor-pointer font-semibold active:scale-95'
+                        : 'min-h-[38px] flex items-center gap-1.5 text-xs bg-amber-50/90 hover:bg-amber-100/90 text-amber-900 border border-amber-200/90 px-3 py-1.5 rounded-xl shadow-2xs transition-all cursor-pointer font-semibold active:scale-95';
+                }
+            }
+            window.toggleComfortTheme = function() {
+                const next = document.documentElement.classList.contains('theme-daylight') ? 'warm' : 'daylight';
+                try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+                applyTheme(next);
+            };
+            try {
+                const saved = localStorage.getItem(THEME_KEY);
+                applyTheme(saved === 'daylight' ? 'daylight' : 'warm');
+            } catch (e) {
+                applyTheme('warm');
+            }
+            const scrollBtn = document.getElementById('scroll-top-btn');
+            if (scrollBtn) {
+                let ticking = false;
+                window.addEventListener('scroll', function() {
+                    if (!ticking) {
+                        window.requestAnimationFrame(function() {
+                            scrollBtn.classList.toggle('visible', window.scrollY > 360);
+                            ticking = false;
+                        });
+                        ticking = true;
+                    }
+                }, { passive: true });
+            }
+        })();
+    </script>
 </body>
 </html>
